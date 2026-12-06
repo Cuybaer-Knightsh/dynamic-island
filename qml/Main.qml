@@ -541,8 +541,8 @@ Window {
 
     // Plasma's edit mode puts its toolbar where the island sits. Plasma doesn't announce it (checked:
     // setting editMode sends no PropertiesChanged), so ask every 3 s while the island is showing;
-    // SystemStatus also follows the signal on Plasma versions that do send it. Each question costs
-    // about 30 ms of CPU, which is why it isn't every second.
+    // SystemStatus also follows the signal on Plasma versions that do send it. A question costs
+    // next to nothing (0.1 ms of CPU measured on its own, about 0.2 % in the whole app at 3 s).
     Timer {
         interval: 3000
         repeat: true

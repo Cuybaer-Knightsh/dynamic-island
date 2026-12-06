@@ -22,8 +22,9 @@ About 1 % CPU and 35 wakeups/s after all the changes above.
 ## What changed and why
 
 - **Edit mode** (`Main.qml`): Plasma does *not* announce it (setting `editMode` sends no `PropertiesChanged`,
-  despite the introspection saying "emits-change"), so the poll stays, slowed from 1 s to 3 s and paused while the island is hidden. A poll costs about 30 ms of CPU
-  (0.95 % paused with no poll, 1.07 % at 10 s, 2.5 % at 2 s), so detection lags by up to 3 s.
+  despite the introspection saying "emits-change"), so the poll stays, slowed from 1 s to 3 s and paused while the island is hidden. A single call costs about 0.1 ms of
+  CPU (measured on its own); in the whole app the 3 s poll adds about 0.2 % (paused: 0.95 % with no poll, 1.1–1.3 %
+  with it). Detection lags by up to 3 s. An earlier note here blamed 30 ms per call; that was measurement noise.
   `SystemStatus::onShellChanged` still follows the signal where Plasma sends it.
 - **Battery** (`Main.qml`): UPower pushes charger changes; the poll is only a backstop for the charge level, 60 s.
 - **Clock text**: refreshed on the minute boundary (`L.msToNextMinute`) instead of a fixed 15 s poll.
