@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    # The island targets Plasma 6 on Arch, so build and test there.
+    container: archlinux:latest
+    steps:
+      - name: Install packages
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git cmake ninja qt6-base qt6-declarative qt6-shadertools \
+            layer-shell-qt kirigami kcalendarcore kguiaddons kconfig kidletime kglobalaccel kwindowsystem \
+            plasma-workspace plasma-pa wireplumber networkmanager bluez-utils spectacle dbus
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja
+          cmake --build build
+      - name: Test
+        run: |
+          cd build
+          QT_QPA_PLATFORM=offscreen ctest --output-on-failure
+      - name: Lint QML (informational)
+        continue-on-error: true
+        run: /usr/lib/qt6/bin/qmllint -I build qml/*.qml

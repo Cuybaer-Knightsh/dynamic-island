@@ -9,3 +9,6 @@ docs/superpowers/
 *.user
 videos/
 dynamic-island-showcase.mp4
+
+# Claude Code plans and local state
+.claude/
