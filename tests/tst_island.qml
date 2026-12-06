@@ -935,6 +935,17 @@ Item {
             compare(paused.wantsLevel, false)
         }
 
+        function test_nothing_is_measured_while_hidden() {
+            const { island } = make({})
+            compare(island.wantsLevel, true)
+            island.hiddenByUser = true
+            tryCompare(island, "dormant", true)
+            compare(island.wantsLevel, false)
+            compare(island.wantsLyrics, false)
+            island.hiddenByUser = false
+            tryCompare(island, "wantsLevel", true)
+        }
+
         function test_level_only_wanted_while_bars_show() {
             const { island } = make({})
             compare(island.wantsLevel, true)

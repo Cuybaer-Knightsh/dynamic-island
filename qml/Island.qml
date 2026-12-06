@@ -44,7 +44,10 @@ Item {
     readonly property real blurRadius: notch.r
     // The speakers' level (0..1) for the bars, or -1; wantsLevel says when it's needed.
     property real audioLevel: -1
-    readonly property bool wantsLevel: playing && mode === "compact" && activity === "music"
+    // Tucked away and out of sight (hidden for an hour, or under a full-screen app): nothing is
+    // measured, animated or ticked, so the island costs next to nothing.
+    readonly property bool dormant: tucked && height <= 1
+    readonly property bool wantsLevel: playing && !dormant && mode === "compact" && activity === "music"
     // The current lyric line takes the title's place on the pill. wantsLyrics says when lyrics
     // are worth asking for; LyricsSource does the asking (and only then).
     property bool pillLyrics: false
@@ -64,7 +67,7 @@ Item {
         interval: island.titleFlashMs
         onTriggered: island.titleFlash = false
     }
-    readonly property bool wantsLyrics: pillLyrics && playing && mode === "compact" && activity === "music"
+    readonly property bool wantsLyrics: pillLyrics && playing && !dormant && mode === "compact" && activity === "music"
     readonly property bool showsLyricLine: wantsLyrics && !titleFlash && lyrics !== null && lyrics.state === "synced"
     readonly property string pillLyric: showsLyricLine ? L.lyricTextAt(lyrics.lines, clock.value / 1000) : ""
     // The line's own width, so the pill can grow to fit it rather than scroll it.
@@ -391,7 +394,7 @@ Item {
     Timer {
         // Fires just after each minute starts, when the shown time changes; nothing in between.
         repeat: false
-        running: (island.mode === "idle" && island.idleMode === "glances") || (island.mode === "compact" && island.activity === "music")
+        running: !island.dormant && ((island.mode === "idle" && island.idleMode === "glances") || (island.mode === "compact" && island.activity === "music"))
         // Assigned, not bound: every start has to be lined up with the minute again.
         onRunningChanged: if (running) {
             island.refreshGlance()
@@ -863,7 +866,7 @@ Item {
             anchors.leftMargin: 10
             anchors.rightMargin: 10
             name: visible ? island.idleAnimation.slice(8) : ""
-            playing: visible && !island.userIdle && (!island.animateOnHoverOnly || island.hovered)
+            playing: visible && !island.dormant && !island.userIdle && (!island.animateOnHoverOnly || island.hovered)
         }
 
         AnimatedImage {
@@ -875,7 +878,7 @@ Item {
             fillMode: Image.PreserveAspectFit
             source: visible ? island.idleAnimation : ""
             // Playing all day keeps the GPU awake, so by default it only plays under the pointer.
-            playing: visible && !island.userIdle && (!island.animateOnHoverOnly || island.hovered)
+            playing: visible && !island.dormant && !island.userIdle && (!island.animateOnHoverOnly || island.hovered)
             asynchronous: true
         }
     }
@@ -958,7 +961,7 @@ Item {
             id: musicBars
             objectName: "bars"
             visible: island.mode === "compact"
-            running: island.playing
+            running: island.playing && !island.dormant
             level: island.audioLevel
             color: island.coverTinted ? island.coverTint : palette.brightText
             anchors.right: parent.right
