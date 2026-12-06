@@ -503,20 +503,13 @@ Window {
 
     // A backstop for the charge level; plugging in and pulling the charger arrive from UPower at once.
     Timer {
-        interval: 20000
+        interval: 60000
         repeat: true
         running: true
         triggeredOnStart: true
         onTriggered: SystemStatus.refreshBattery()
     }
 
-    // Plasma's edit mode puts its toolbar where the island sits. It sends no change signal, so ask once a second.
-    Timer {
-        interval: 1000
-        repeat: true
-        running: true
-        onTriggered: SystemStatus.refreshEditMode()
-    }
 
     Connections {
         target: SystemStatus
@@ -542,5 +535,8 @@ Window {
         updateInputRegion()
         PlasmaSettings.setOsdEnabled(!islandLevels)
         PlasmaSettings.setPopupsEnabled(!islandNotifications)
+        // Plasma's edit mode puts its toolbar where the island sits. SystemStatus hears about
+        // changes over D-Bus; this reads the state once at startup.
+        SystemStatus.refreshEditMode()
     }
 }

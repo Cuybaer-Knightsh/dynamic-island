@@ -389,10 +389,19 @@ Item {
 
     // Keeps the clock and "in N min" current; cheap enough not to align to the minute.
     Timer {
-        interval: 15000
-        repeat: true
+        // Fires just after each minute starts, when the shown time changes; nothing in between.
+        repeat: false
         running: (island.mode === "idle" && island.idleMode === "glances") || (island.mode === "compact" && island.activity === "music")
-        onTriggered: island.refreshGlance()
+        // Assigned, not bound: every start has to be lined up with the minute again.
+        onRunningChanged: if (running) {
+            island.refreshGlance()
+            interval = L.msToNextMinute(island.now().getTime())
+        }
+        onTriggered: {
+            island.refreshGlance()
+            interval = L.msToNextMinute(island.now().getTime())
+            restart()
+        }
     }
     Connections {
         target: island.calendar && island.calendar.changed ? island.calendar : null

@@ -19,7 +19,36 @@ Row {
     // Keeps the bars from moving in lockstep while following the level. Moved on with each new
     // level rather than by a timer of its own, so the bars redraw only when the sound is measured.
     // The level comes about every 40 ms; 0.23 a step keeps the old sway of 0.35 every 60 ms.
-    onLevelChanged: if (live) phase += 0.23
+    // The bars redraw at most every `minGapMs`, and only when a bar's height in whole pixels
+    // changed: each redraw wakes the render and compositor threads, which cost more than the bars.
+    property int minGapMs: 70
+    property real shownLevel: -1
+    property real shownAt: 0
+    function apply() {
+        shownAt = Date.now()
+        shownLevel = level
+        // About the old sway of 0.23 for each 40 ms.
+        phase += 0.23 * Math.max(1, minGapMs / 40)
+    }
+    onLevelChanged: {
+        if (!live) {
+            shownLevel = level
+            return
+        }
+        const wait = minGapMs - (Date.now() - shownAt)
+        if (wait <= 0 || shownLevel < 0) {
+            flush.stop()
+            apply()
+        } else if (!flush.running) {
+            // Too soon: the newest level still shows once the gap is over, so a drop to silence is never lost.
+            flush.interval = wait
+            flush.start()
+        }
+    }
+    Timer {
+        id: flush
+        onTriggered: if (bars.live) bars.apply()
+    }
 
     Repeater {
         model: 4
@@ -32,7 +61,7 @@ Row {
             color: bars.color
             anchors.bottom: parent.bottom
             // Reads running so it settles back to 3 when the loop stops; an assignment would break the binding.
-            height: bars.live ? L.barHeight(bars.level, bar.index, bars.phase) : (bars.running, 3)
+            height: bars.live ? Math.round(L.barHeight(bars.shownLevel, bar.index, bars.phase)) : (bars.running, 3)
 
             SequentialAnimation on height {
                 running: bars.running && !bars.live

@@ -197,6 +197,12 @@ TestCase {
         compare(L.calendarLabel("not a link"), "Calendar")
     }
 
+    function test_ms_to_next_minute() {
+        compare(L.msToNextMinute(0), 60050)
+        compare(L.msToNextMinute(59000), 1050)
+        compare(L.msToNextMinute(60000 * 7 + 30000), 30050)
+    }
+
     function test_to_list() {
         compare(L.toList(undefined), [])
         compare(L.toList(""), [])

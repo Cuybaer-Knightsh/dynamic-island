@@ -174,6 +174,11 @@ function islandState(hasPlayer, hovered, open, hasAlert, menu, tour) {
     return hovered ? "peek" : "compact"
 }
 
+// Milliseconds until just after the next full minute (50 ms late, so the clock has ticked over).
+function msToNextMinute(nowMs) {
+    return 60000 - (nowMs % 60000) + 50
+}
+
 function formatTime(us) {
     var total = Math.floor(us / 1000000)
     if (!(total > 0))

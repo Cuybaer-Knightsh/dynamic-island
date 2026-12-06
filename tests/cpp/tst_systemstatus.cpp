@@ -1,5 +1,6 @@
 #include "systemstatus.h"
 
+#include <QSignalSpy>
 #include <QTest>
 
 class TestSystemStatus : public QObject
@@ -73,6 +74,32 @@ private Q_SLOTS:
         // No charger listed at all: the battery's status decides.
         QVERIFY(SystemStatus::pluggedIn(S{{QStringLiteral("Battery"), false}}, QStringLiteral("Full")));
         QVERIFY(!SystemStatus::pluggedIn(S{}, QStringLiteral("Discharging\n")));
+    }
+
+    void testEditModeFollowsPlasmasSignal()
+    {
+        SystemStatus status;
+        QSignalSpy spy(&status, &SystemStatus::changed);
+        const QString shell = QStringLiteral("org.kde.PlasmaShell");
+        const QString other = QStringLiteral("other");
+        QVariantMap on;
+        on.insert(QStringLiteral("editMode"), true);
+        QVariantMap off;
+        off.insert(QStringLiteral("editMode"), false);
+        const QStringList none;
+        auto send = [&](const QString &iface, const QVariantMap &props) {
+            QMetaObject::invokeMethod(&status, "onShellChanged", Q_ARG(QString, iface), Q_ARG(QVariantMap, props), Q_ARG(QStringList, none));
+        };
+        send(shell, on);
+        QVERIFY(status.property("editMode").toBool());
+        QCOMPARE(spy.count(), 1);
+        // The same value again, or another interface: nothing happens.
+        send(shell, on);
+        send(other, off);
+        QCOMPARE(spy.count(), 1);
+        send(shell, off);
+        QVERIFY(!status.property("editMode").toBool());
+        QCOMPARE(spy.count(), 2);
     }
 
     void testSilenced()

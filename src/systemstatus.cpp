@@ -67,6 +67,9 @@ SystemStatus::SystemStatus(QObject *parent)
     // routine reports (charge and draw, every device, every few seconds).
     QDBusConnection::systemBus().connect(QStringLiteral("org.freedesktop.UPower"), QString(), QStringLiteral("org.freedesktop.DBus.Properties"),
                                          QStringLiteral("PropertiesChanged"), this, SLOT(onPowerChanged(QString, QVariantMap, QStringList)));
+    // Plasma's edit mode announces itself, so there is nothing to poll.
+    QDBusConnection::sessionBus().connect(QStringLiteral("org.kde.plasmashell"), QStringLiteral("/PlasmaShell"), QStringLiteral("org.freedesktop.DBus.Properties"),
+                                          QStringLiteral("PropertiesChanged"), this, SLOT(onShellChanged(QString, QVariantMap, QStringList)));
     QDBusConnection::sessionBus().connect(QStringLiteral("org.kde.ScreenBrightness"), QStringLiteral("/org/kde/ScreenBrightness"),
                                           QStringLiteral("org.kde.ScreenBrightness"), QStringLiteral("BrightnessChanged"), this,
                                           SLOT(onBrightnessChanged(QString, int, QString, QString)));
@@ -82,6 +85,17 @@ SystemStatus::SystemStatus(QObject *parent)
         m_userIdle = false;
         Q_EMIT changed();
     });
+}
+
+void SystemStatus::onShellChanged(const QString &interface, const QVariantMap &props, const QStringList &)
+{
+    if (interface != QLatin1String("org.kde.PlasmaShell") || !props.contains(QStringLiteral("editMode")))
+        return;
+    const bool on = props.value(QStringLiteral("editMode")).toBool();
+    if (on != m_editMode) {
+        m_editMode = on;
+        Q_EMIT changed();
+    }
 }
 
 void SystemStatus::onBrightnessChanged(const QString &display, int value, const QString &, const QString &)

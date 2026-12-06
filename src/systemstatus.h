@@ -80,6 +80,8 @@ Q_SIGNALS:
     void colorPicked(const QString &hex);
 
 private Q_SLOTS:
+    // Plasma's edit mode turned on or off.
+    void onShellChanged(const QString &interface, const QVariantMap &changed, const QStringList &invalidated);
     // UPower saw a charger or battery change: read the battery now.
     void onPowerChanged(const QString &interface, const QVariantMap &changed, const QStringList &invalidated);
     void onBrightnessChanged(const QString &display, int value, const QString &sourceClient, const QString &sourceContext);
