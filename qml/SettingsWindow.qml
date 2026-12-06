@@ -1020,6 +1020,49 @@ QQC.ApplicationWindow {
                         icon.name: "help-hint"
                         onClicked: win.tourRequested()
                     }
+                    RowLayout {
+                        Kirigami.FormData.label: "Settings file:"
+                        enabled: win.appConfig !== null
+                        QQC.Button {
+                            objectName: "exportSettings"
+                            text: "Export…"
+                            icon.name: "document-export"
+                            onClicked: exportDialog.open()
+                        }
+                        QQC.Button {
+                            objectName: "importSettings"
+                            text: "Import…"
+                            icon.name: "document-import"
+                            onClicked: importDialog.open()
+                        }
+                    }
+                    QQC.Label {
+                        id: settingsFileStatus
+                        objectName: "settingsFileStatus"
+                        visible: text !== ""
+                        wrapMode: Text.Wrap
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                    }
+                    FileDialog {
+                        id: exportDialog
+                        title: "Export settings"
+                        fileMode: FileDialog.SaveFile
+                        defaultSuffix: "conf"
+                        nameFilters: ["Settings (*.conf)"]
+                        onAccepted: settingsFileStatus.text = win.appConfig.exportSettings(decodeURIComponent(selectedFile.toString().replace("file://", "")))
+                            ? "Saved. Calendar addresses are left out."
+                            : "Couldn't save the file."
+                    }
+                    FileDialog {
+                        id: importDialog
+                        title: "Import settings"
+                        nameFilters: ["Settings (*.conf)"]
+                        onAccepted: {
+                            const n = win.appConfig.importSettings(decodeURIComponent(selectedFile.toString().replace("file://", "")))
+                            settingsFileStatus.text = n < 0 ? "That isn't a settings file." : "Took over " + n + " settings. Restart the island to use them; your calendar addresses are kept."
+                        }
+                    }
                     QQC.Button {
                         text: "Reset to defaults"
                         icon.name: "edit-reset"

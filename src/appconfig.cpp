@@ -34,6 +34,56 @@ AppConfig::AppConfig(const QString &path, QObject *parent)
     dropRemovedSettings(path);
 }
 
+namespace
+{
+// Calendar addresses are secret links: they never leave this computer in a copy, and a copy never replaces them.
+bool isPrivateKey(const QString &key)
+{
+    return key.startsWith(QLatin1String("calendar/icsUrls")) || key.startsWith(QLatin1String("calendar/disabled"));
+}
+}
+
+bool AppConfig::exportSettings(const QString &target) const
+{
+    if (target.isEmpty() || QFileInfo(target).absoluteFilePath() == QFileInfo(m_path).absoluteFilePath())
+        return false;
+    QFile::remove(target);
+    {
+        const QSettings from(m_path, QSettings::IniFormat);
+        QSettings to(target, QSettings::IniFormat);
+        for (const QString &key : from.allKeys())
+            if (!isPrivateKey(key))
+                to.setValue(key, from.value(key));
+        to.sync();
+        if (to.status() != QSettings::NoError)
+            return false;
+    }
+    // A copy of settings is still the user's own business.
+    QFile::setPermissions(target, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    return QFile::exists(target);
+}
+
+int AppConfig::importSettings(const QString &source)
+{
+    if (!QFile::exists(source) || QFileInfo(source).absoluteFilePath() == QFileInfo(m_path).absoluteFilePath())
+        return -1;
+    const QSettings from(source, QSettings::IniFormat);
+    if (from.status() != QSettings::NoError)
+        return -1;
+    QSettings to(m_path, QSettings::IniFormat);
+    int taken = 0;
+    for (const QString &key : from.allKeys()) {
+        if (isPrivateKey(key))
+            continue;
+        to.setValue(key, from.value(key));
+        ++taken;
+    }
+    to.sync();
+    QFile::setPermissions(m_path, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    dropRemovedSettings(m_path);
+    return taken;
+}
+
 int AppConfig::dropRemovedSettings(const QString &path)
 {
     // Groups and keys of removed features: prayer times (and their full-screen switch).
