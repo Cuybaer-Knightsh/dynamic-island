@@ -43,7 +43,6 @@ Item {
     property var timer: null
     property var weather: null
     property var calendar: null
-    property var prayers: null
     property string tab: "home"
     // Esc closes the panel. A focused search box handles its own Esc first.
     signal closeRequested()
@@ -448,12 +447,6 @@ Item {
                         timer: panel.timer
                     }
                 }
-                PrayerCard {
-                    objectName: "prayerLine"
-                    width: 200
-                    prayers: panel.prayers
-                    now: panel.now
-                }
             }
         }
         MusicPlayer {
@@ -558,7 +551,8 @@ Item {
                 groups: panel.history.groups
                 lastSeen: panel.history.lastSeen
                 onOpenRequested: (id, entry, origin) => {
-                    panel.history.markSeen(id)
+                    // Opened means attended: it leaves the list.
+                    panel.history.remove(id)
                     if (entry)
                         panel.notificationClicked(entry, origin)
                 }

@@ -47,9 +47,25 @@ Item {
     readonly property bool wantsLevel: playing && mode === "compact" && activity === "music"
     // The current lyric line takes the title's place on the pill. wantsLyrics says when lyrics
     // are worth asking for; LyricsSource does the asking (and only then).
-    property bool pillLyrics: true
+    property bool pillLyrics: false
+    // The song's title shows on the compact pill for a moment when the song changes, then gives
+    // way to the lyric line (when turned on) or the time.
+    readonly property string trackKey: player ? (player.track || "") + "\u0001" + (player.artist || "") : ""
+    property int titleFlashMs: 4000
+    property bool titleFlash: false
+    onTrackKeyChanged: {
+        if (trackKey === "")
+            return
+        titleFlash = true
+        titleFlashTimer.restart()
+    }
+    Timer {
+        id: titleFlashTimer
+        interval: island.titleFlashMs
+        onTriggered: island.titleFlash = false
+    }
     readonly property bool wantsLyrics: pillLyrics && playing && mode === "compact" && activity === "music"
-    readonly property bool showsLyricLine: wantsLyrics && lyrics !== null && lyrics.state === "synced"
+    readonly property bool showsLyricLine: wantsLyrics && !titleFlash && lyrics !== null && lyrics.state === "synced"
     readonly property string pillLyric: showsLyricLine ? L.lyricTextAt(lyrics.lines, clock.value / 1000) : ""
     // The line's own width, so the pill can grow to fit it rather than scroll it.
     TextMetrics {
@@ -61,7 +77,7 @@ Item {
     // The width the compact pill needs for the line, and the most it may take on the screen.
     // 8 + 18 for the cover, 8 either side of the words, 18 for the bars and 10 at the edge.
     readonly property int compactPillWidth: {
-        if (!showsLyricLine)
+        if (!showsLyricLine || pillLyric === "")
             return compactWidth
         const room = Math.ceil(lyricMetrics.advanceWidth) + 8 + 18 + 8 + 8 + 18 + 10 + 4
         if (room <= compactWidth)
@@ -144,8 +160,6 @@ Item {
     property bool animateOnHoverOnly: true
     // Nobody is using the computer, so nobody is watching the animation.
     property bool userIdle: false
-    // { day(offset), next(nowMs) } for the Home tab's prayer times, or null while they're off.
-    property var prayers: null
     property int glanceTick: 0
     readonly property var glance: {
         // Read only so refreshGlance() re-evaluates this binding.
@@ -159,6 +173,12 @@ Item {
         })
     }
     function refreshGlance() { glanceTick++ }
+    // The time of day for the compact music pill.
+    readonly property string clockText: {
+        glanceTick
+        const d = now()
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")
+    }
     signal settingsRequested()
     // Bring the app forward (its window showing the site, for a browser), starting it if it isn't open.
     signal notificationClicked(string desktopEntry, string origin)
@@ -209,6 +229,10 @@ Item {
     // Scrolling up or down over the closed pill: steps of 5% speaker volume, positive is louder.
     signal volumeStep(int steps)
     signal linkRequested(string url)
+    // The lyrics button among the hover controls: show the line being sung on the compact pill, or not.
+    signal pillLyricsRequested(bool on)
+    // A notification pop-up was clicked: the saved copy of it is done with.
+    signal notificationAttended(var notification)
 
     // A short alert (volume, notification, device, charger, colour) that takes over the closed pill.
     property var alert: null
@@ -217,6 +241,18 @@ Item {
         alert = a
         alertTimer.interval = ms
         alertTimer.restart()
+    }
+    // Volume and brightness while the panel is open: the closed pill's alert has nowhere to go,
+    // so a small level bar shows over the panel's bottom edge instead.
+    property var panelLevel: null
+    function showPanelLevel(kind, value, muted) {
+        panelLevel = { kind: kind, value: value, muted: muted }
+        panelLevelTimer.restart()
+    }
+    Timer {
+        id: panelLevelTimer
+        interval: 1500
+        onTriggered: island.panelLevel = null
     }
     // Opened with Meta+N: the pointer is usually elsewhere, so hover-out only closes it once
     // the pointer has been on the panel (touched).
@@ -249,6 +285,7 @@ Item {
         if (!open) {
             openedByKeyboard = false
             touched = false
+            panelLevel = null
         }
         if (open) {
             alert = null
@@ -297,10 +334,10 @@ Item {
                     : glance.kind === "deviceLow" ? Math.max(idleWidth, 230)
                     : glance.kind === "clock" && glance.showBattery && glance.showTime && glance.showWeather ? Math.max(idleWidth, 200) + (glance.updates > 0 ? 44 : 0)
                     : glance.kind === "clock" && glance.updates > 0 ? idleWidth + 44
-                    : idleWidth) + indicatorWidth + historyChipWidth, h: barHeight, r: cornerRadius },
+                    : idleWidth) + (glance.kind === "clock" && glance.showTime ? 64 : 0) + indicatorWidth + historyChipWidth, h: barHeight, r: cornerRadius },
         compact: { w: compactPillWidth + indicatorWidth, h: barHeight, r: cornerRadius },
         // Music is wider for its previous / play-pause / next buttons.
-        peek: activity === "jobs" ? { w: 360, h: 22 + jobRows * 42, r: 20 } : { w: activity === "music" ? 390 : 330, h: 60, r: 20 },
+        peek: activity === "jobs" ? { w: 360, h: 22 + jobRows * 42, r: 20 } : { w: activity === "music" ? 420 : 330, h: 60, r: 20 },
         // 14 + 18: panelLoader's top and bottom margins.
         tour: { w: 420, h: 116, r: 26 },
         menu: { w: 290, h: 16 + menuRows.length * 36, r: 22 },
@@ -354,7 +391,7 @@ Item {
     Timer {
         interval: 15000
         repeat: true
-        running: island.mode === "idle" && island.idleMode === "glances"
+        running: (island.mode === "idle" && island.idleMode === "glances") || (island.mode === "compact" && island.activity === "music")
         onTriggered: island.refreshGlance()
     }
     Connections {
@@ -488,10 +525,7 @@ Item {
                     island.notificationAction(island.alert.serverId, "default", island.alert.desktopEntry || "", island.alert.origin || "")
                 else
                     island.notificationClicked(island.alert.desktopEntry || "", island.alert.origin || "")
-                island.alert = null
-                return
-            }
-            if (island.mode === "alert" && island.alert.kind === "prayer") {
+                island.notificationAttended(island.alert)
                 island.alert = null
                 return
             }
@@ -642,6 +676,14 @@ Item {
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
                 font.features: { "tnum": 1 }
+            }
+            Text {
+                objectName: "glanceDate"
+                visible: parent.kind === "clock" && island.glance.showTime
+                anchors.verticalCenter: parent.verticalCenter
+                text: island.glance.date || ""
+                color: palette.placeholderText
+                font.pixelSize: 12
             }
             Rectangle {
                 visible: parent.kind === "clock" && island.glance.showTime && island.glance.showWeather
@@ -931,12 +973,14 @@ Item {
             clip: true
 
             readonly property bool lyric: island.showsLyricLine && island.pillLyric !== ""
+            // Neither the title nor a lyric line: the time of day.
+            readonly property bool timeMode: !island.titleFlash && !lyric
             readonly property string title: lyric ? island.pillLyric : (island.player ? island.player.track || "" : "")
             readonly property int gap: 40
             // The room the words will have once the pill has settled: while it grows for a lyric
             // line this is already the end width, so a line that fits never starts scrolling.
             readonly property real room: lyric ? Math.max(0, island.compactPillWidth - 70) : width
-            readonly property bool scrolls: compactTitleText.implicitWidth > room
+            readonly property bool scrolls: !timeMode && compactTitleText.implicitWidth > room
             readonly property real distance: compactTitleText.implicitWidth + gap
             // 0 at the start of a pass; the marquee moves it left while a line scrolls.
             property real scrollX: 0
@@ -956,6 +1000,7 @@ Item {
 
             Row {
                 id: marquee
+                visible: !compactTitle.timeMode
                 // A lyric line sits in the middle of the gap between the cover and the bars.
                 x: compactTitle.scrolls ? compactTitle.scrollX
                    : compactTitle.lyric ? (compactTitle.width - compactTitleText.implicitWidth) / 2
@@ -976,6 +1021,19 @@ Item {
                     color: palette.windowText
                     font: compactTitleText.font
                 }
+            }
+
+            // The time of day, in the middle of the pill while no title or lyric line is.
+            Text {
+                id: compactTime
+                objectName: "compactTime"
+                visible: compactTitle.timeMode
+                anchors.centerIn: parent
+                text: island.clockText
+                color: palette.windowText
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
             }
 
             // Each new lyric line comes in softly instead of snapping over the old one.
@@ -1008,7 +1066,7 @@ Item {
             visible: island.mode === "peek"
             anchors.left: art.right
             anchors.leftMargin: 10
-            anchors.right: peekPrevious.left
+            anchors.right: peekLyrics.left
             anchors.rightMargin: 6
             anchors.verticalCenter: art.verticalCenter
 
@@ -1039,6 +1097,19 @@ Item {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 1
             height: 10
+        }
+
+        // Turns the line being sung on the compact pill on or off.
+        ControlButton {
+            id: peekLyrics
+            objectName: "peekLyrics"
+            visible: island.mode === "peek"
+            iconSize: 18
+            anchors.right: peekPrevious.left
+            anchors.verticalCenter: parent.verticalCenter
+            iconName: "view-media-lyrics"
+            iconColor: island.pillLyrics ? island.musicTint : palette.placeholderText
+            onClicked: island.pillLyricsRequested(!island.pillLyrics)
         }
 
         ControlButton {
@@ -1395,6 +1466,65 @@ Item {
             flyer.fly(art, target, panelLoader.item)
     }
 
+    Rectangle {
+        id: levelHud
+        objectName: "panelLevel"
+        readonly property var level: island.panelLevel
+        visible: opacity > 0
+        opacity: island.open && level !== null ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 140 } }
+        z: 10
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 14
+        width: 230
+        height: 36
+        radius: 18
+        color: palette.window
+        border.width: 1
+        border.color: palette.mid
+        Row {
+            anchors.fill: parent
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
+            spacing: 10
+            Kirigami.Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 16
+                height: 16
+                source: levelHud.level && levelHud.level.kind === "brightness" ? "brightness-high-symbolic"
+                      : levelHud.level && levelHud.level.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
+                color: palette.windowText
+                isMask: true
+            }
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 16 - 28 - 2 * parent.spacing
+                height: 6
+                radius: 3
+                color: palette.button
+                Rectangle {
+                    width: parent.width * Math.min(1, Math.max(0, (levelHud.level ? levelHud.level.value : 0) / 100))
+                    height: parent.height
+                    radius: 3
+                    color: levelHud.level && levelHud.level.muted ? palette.mid : palette.windowText
+                    Behavior on width { NumberAnimation { duration: 120 } }
+                }
+            }
+            Text {
+                objectName: "panelLevelText"
+                width: 28
+                anchors.verticalCenter: parent.verticalCenter
+                horizontalAlignment: Text.AlignRight
+                text: Math.round(levelHud.level ? levelHud.level.value : 0)
+                color: palette.windowText
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
+            }
+        }
+    }
+
     Loader {
         id: panelLoader
         active: island.open
@@ -1454,7 +1584,6 @@ Item {
             timer: island.timer
             weather: island.weather
             calendar: island.calendar
-            prayers: island.prayers
             now: island.now
             showQuickButtons: island.systemControls
             quickHidden: island.quickHidden

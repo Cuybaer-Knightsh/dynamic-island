@@ -62,6 +62,20 @@ TestCase {
         compare(h.newCount, 0)
     }
 
+    function test_remove_matching_takes_out_only_the_attended_one() {
+        const h = make()
+        h.add(telegram)
+        t = 2000
+        h.add(Object.assign({}, telegram, { title: "Someone else", body: "other" }))
+        compare(h.items.length, 2)
+        h.removeMatching(telegram)
+        compare(h.items.length, 1)
+        compare(h.items[0].title, "Someone else")
+        // Nothing saved for it: nothing happens.
+        h.removeMatching(telegram)
+        compare(h.items.length, 1)
+    }
+
     function test_remove_and_clear() {
         const h = make()
         h.add(telegram)

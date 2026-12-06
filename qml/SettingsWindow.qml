@@ -12,8 +12,8 @@ QQC.ApplicationWindow {
 
     required property var prefs
     property var calendar: null
-    // { lat, lon, country } the prayer times are for; country picks the automatic method.
-    property var prayerPlace: null
+    // ISO country code of the weather's place; "Automatic" holidays follow it.
+    property string placeCountry: ""
     // The AppConfig singleton; passed in so the window also loads without the C++ module (tests).
     property var appConfig: null
     // BlurSettings: KWin's blur strength. Passed in, like appConfig, so tests load without it.
@@ -106,7 +106,6 @@ QQC.ApplicationWindow {
             { label: "When idle", icon: "preferences-desktop-screensaver" },
             { label: "Calendar", icon: "view-calendar" },
             { label: "Weather", icon: "weather-few-clouds" },
-            { label: "Prayer times", icon: "chronometer" },
             { label: "Quick buttons", icon: "view-grid" },
             { label: "Quick links", icon: "link" },
             { label: "General", icon: "preferences-system" }
@@ -440,7 +439,7 @@ QQC.ApplicationWindow {
                     }
                     QQC.CheckBox {
                         objectName: "pillLyricsSwitch"
-                        text: "Show the line being sung in place of the title on the pill"
+                        text: "Show the line being sung on the compact pill (otherwise it shows the time; the title appears briefly on a new song)"
                         enabled: win.prefs.behaviour.lyrics
                         checked: win.prefs.behaviour.pillLyrics
                         onToggled: win.prefs.behaviour.pillLyrics = checked
@@ -507,7 +506,6 @@ QQC.ApplicationWindow {
                             { key: "privacy", label: "Microphone and camera in use" },
                             { key: "devices", label: "Bluetooth devices connecting" },
                             { key: "power", label: "Charger plugged in or out" },
-                            { key: "prayer", label: "Prayer times" },
                             { key: "allNotifications", label: "Show all notifications" }
                         ]
                         delegate: QQC.CheckBox {
@@ -753,7 +751,7 @@ QQC.ApplicationWindow {
                         Kirigami.FormData.label: "Holidays and festivals:"
                         textRole: "label"
                         valueRole: "key"
-                        readonly property string autoKey: L.holidayCountry("auto", Qt.locale().name, win.prayerPlace ? win.prayerPlace.country : "")
+                        readonly property string autoKey: L.holidayCountry("auto", Qt.locale().name, win.placeCountry)
                         model: [{ key: "auto", label: "Automatic" + (autoKey ? " (" + L.holidayLabel(autoKey) + ")" : "") }, { key: "", label: "None" }]
                                .concat(L.HOLIDAY_COUNTRIES.map(c => ({ key: c.key, label: c.label })))
                         currentIndex: Math.max(0, model.findIndex(m => m.key === win.prefs.calendar.holidays))
@@ -762,7 +760,7 @@ QQC.ApplicationWindow {
                     QQC.CheckBox {
                         objectName: "observances"
                         text: "Include festivals and religious days, not only public holidays"
-                        enabled: L.holidayCountry(win.prefs.calendar.holidays, Qt.locale().name, win.prayerPlace ? win.prayerPlace.country : "") !== ""
+                        enabled: L.holidayCountry(win.prefs.calendar.holidays, Qt.locale().name, win.placeCountry) !== ""
                         checked: win.prefs.calendar.observances
                         onToggled: win.prefs.calendar.observances = checked
                     }
@@ -903,114 +901,6 @@ QQC.ApplicationWindow {
                 }
             }
             Page {
-                title: "Prayer times"
-                Kirigami.FormLayout {
-                    Layout.fillWidth: true
-                    readonly property bool on: win.prefs.prayer.enabled
-                    readonly property string autoMethod: L.prayerMethodFor(win.prayerPlace ? win.prayerPlace.country : "")
-                    readonly property string method: win.prefs.prayer.method === "auto" ? autoMethod : win.prefs.prayer.method
-                    QQC.CheckBox {
-                        objectName: "prayerEnabled"
-                        Kirigami.FormData.label: "Prayer times:"
-                        text: "Show prayer times"
-                        checked: win.prefs.prayer.enabled
-                        onToggled: win.prefs.prayer.enabled = checked
-                    }
-                    QQC.Label {
-                        text: "Worked out on this computer for the place in Weather. A short reminder every 5 minutes from half an hour before each prayer, and an alert at its time."
-                        wrapMode: Text.Wrap
-                        Layout.maximumWidth: 380
-                        opacity: 0.7
-                    }
-                    QQC.ComboBox {
-                        objectName: "prayerMethod"
-                        Kirigami.FormData.label: "Method:"
-                        enabled: parent.on
-                        textRole: "label"
-                        valueRole: "key"
-                        readonly property var choices: [{ key: "auto", label: "Automatic (" + L.PRAYER_METHODS[parent.autoMethod].name + ")" }]
-                            .concat(Object.keys(L.PRAYER_METHODS).map(k => ({ key: k, label: L.PRAYER_METHODS[k].name })))
-                        model: choices
-                        currentIndex: Math.max(0, choices.findIndex(c => c.key === win.prefs.prayer.method))
-                        onActivated: win.prefs.prayer.method = currentValue
-                    }
-                    Repeater {
-                        model: 5
-                        delegate: QQC.SpinBox {
-                            required property int index
-                            readonly property var method: L.PRAYER_METHODS[parent.method]
-                            objectName: "prayerAdjust-" + L.PRAYER_KEYS[index]
-                            Kirigami.FormData.label: (index === 0 ? "Adjust (minutes): " : "") + (method.localNames ? L.PRAYER_LOCAL_NAMES : L.PRAYER_NAMES)[index]
-                            enabled: parent.on
-                            from: -30
-                            to: 30
-                            value: Number(L.toList(win.prefs.prayer.adjust)[index]) || 0
-                            onValueChanged: if (value !== (Number(L.toList(win.prefs.prayer.adjust)[index]) || 0)) win.setPrayerAdjust(index, value)
-                        }
-                    }
-                    QQC.CheckBox {
-                        objectName: "prayerAdzan"
-                        Kirigami.FormData.label: "Sound:"
-                        text: "Play the call to prayer"
-                        enabled: parent.on
-                        checked: win.prefs.prayer.adzan
-                        onToggled: win.prefs.prayer.adzan = checked
-                    }
-                    RowLayout {
-                        Kirigami.FormData.label: "Recording:"
-                        enabled: parent.on && win.prefs.prayer.adzan
-                        QQC.Label {
-                            objectName: "adzanFileName"
-                            text: win.prefs.prayer.adzanFile ? L.lastSegment(win.prefs.prayer.adzanFile) : "Built-in recording"
-                            elide: Text.ElideMiddle
-                            Layout.maximumWidth: 220
-                        }
-                        QQC.Button {
-                            text: "Use my own…"
-                            onClicked: adzanDialog.openFor("adzanFile")
-                        }
-                        QQC.Button {
-                            objectName: "adzanBuiltIn"
-                            visible: win.prefs.prayer.adzanFile !== ""
-                            text: "Use built-in"
-                            onClicked: win.prefs.prayer.adzanFile = ""
-                        }
-                    }
-                    RowLayout {
-                        Kirigami.FormData.label: "Subuh:"
-                        enabled: parent.on && win.prefs.prayer.adzan
-                        QQC.Label {
-                            objectName: "adzanSubuhFileName"
-                            text: win.prefs.prayer.adzanSubuhFile ? L.lastSegment(win.prefs.prayer.adzanSubuhFile) : "Same as the others"
-                            elide: Text.ElideMiddle
-                            Layout.maximumWidth: 220
-                        }
-                        QQC.Button {
-                            text: "Choose…"
-                            onClicked: adzanDialog.openFor("adzanSubuhFile")
-                        }
-                        QQC.Button {
-                            objectName: "adzanSubuhBuiltIn"
-                            visible: win.prefs.prayer.adzanSubuhFile !== ""
-                            text: "Use the same"
-                            onClicked: win.prefs.prayer.adzanSubuhFile = ""
-                        }
-                    }
-                    FileDialog {
-                        id: adzanDialog
-                        // The prefs.prayer key the chosen file goes to.
-                        property string key: "adzanFile"
-                        function openFor(k) {
-                            key = k
-                            open()
-                        }
-                        title: key === "adzanSubuhFile" ? "Choose the call to prayer for Subuh" : "Choose a call to prayer"
-                        nameFilters: ["Audio (*.mp3 *.ogg *.oga *.opus *.flac *.wav)"]
-                        onAccepted: win.prefs.prayer[key] = selectedFile.toString()
-                    }
-                }
-            }
-            Page {
                 title: "Quick buttons"
                 Kirigami.FormLayout {
                     Layout.fillWidth: true
@@ -1143,14 +1033,6 @@ QQC.ApplicationWindow {
                 }
             }
         }
-    }
-
-    function setPrayerAdjust(index, value) {
-        const list = L.toList(win.prefs.prayer.adjust).map(Number)
-        while (list.length < 5)
-            list.push(0)
-        list[index] = value
-        win.prefs.prayer.adjust = list
     }
 
     function findCity(name) {

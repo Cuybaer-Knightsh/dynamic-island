@@ -30,6 +30,13 @@ QtObject {
 
     function markSeen(id) { edit(items.map(r => r.id === id ? Object.assign({}, r, { seen: true }) : r)) }
     function remove(id) { edit(items.filter(r => r.id !== id)) }
+    // The saved row for a notification that was just attended on its pop-up (the newest with the same app, title and text).
+    function removeMatching(n) {
+        const key = L.notifKey(n)
+        const at = items.findIndex(r => r.key === key && r.title === n.title && r.body === n.body)
+        if (at >= 0)
+            remove(items[at].id)
+    }
     function clear() { edit([]) }
     function leave() { lastSeen = now() }
 

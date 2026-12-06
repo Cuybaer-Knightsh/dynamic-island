@@ -141,10 +141,10 @@ Item {
         function test_input_rect_follows_position() {
             const holder = createTemporaryObject(centeredComp, stage)
             const island = holder.island
-            tryCompare(island, "width", 180)
+            tryCompare(island, "width", 244)
             holder.width = 900
-            compare(island.inputRect.x, 360)
-            compare(island.inputRect.width, 180)
+            compare(island.inputRect.x, 328)
+            compare(island.inputRect.width, 244)
             compare(island.inputRect.height, 32)
         }
 
@@ -152,7 +152,8 @@ Item {
             const { island } = make(null)
             island.idleWidth = 200
             island.barHeight = 36
-            tryCompare(island, "width", 200)
+            // 64 more for the date beside the time.
+            tryCompare(island, "width", 264)
             tryCompare(island, "height", 36)
             island.player = stage.fakePlayer({})
             island.compactWidth = 300
@@ -1213,29 +1214,6 @@ Item {
             compare(island.open, false)
         }
 
-        function test_home_prayer_line() {
-            const { island } = make(null)
-            const at = (h, m) => new Date(2026, 0, 15, h, m).getTime()
-            const today = [{ key: "subuh", name: "Subuh", ms: at(4, 28) }, { key: "dzuhur", name: "Dzuhur", ms: at(12, 6) },
-                           { key: "ashar", name: "Ashar", ms: at(15, 30) }, { key: "maghrib", name: "Maghrib", ms: at(18, 19) },
-                           { key: "isya", name: "Isya", ms: at(19, 33) }]
-            island.now = () => new Date(2026, 0, 15, 15, 18)
-            island.prayers = { day: n => n === 0 ? today : [], next: nowMs => today.find(p => p.ms > nowMs) || null }
-            island.open = true
-            tryCompare(island, "height", island.size.h)
-            const line = findChild(island, "prayerLine")
-            tryCompare(line, "visible", true)
-            compare(line.times.map(p => p.name + " " + p.time), ["Subuh 04:28", "Dzuhur 12:06", "Ashar 15:30", "Maghrib 18:19", "Isya 19:33"])
-            compare(line.nextKey, "ashar")
-            // Under the timer, right of Up next.
-            const up = findChild(island, "upNext")
-            verify(line.mapToItem(island, 0, 0).x >= up.mapToItem(island, up.width, 0).x)
-            island.prayers = { day: n => [], next: nowMs => null }
-            tryCompare(findChild(island, "prayerNoPlace"), "visible", true)
-            island.prayers = null
-            tryCompare(findChild(island, "prayerLine"), "visible", false)
-        }
-
         function test_peek_shows_current_activity() {
             const { island, timer } = make(null, true)
             mouseMove(island, 10, 10)
@@ -1256,7 +1234,7 @@ Item {
         function test_idle_without_player() {
             const { island } = make(null)
             compare(island.mode, "idle")
-            tryCompare(island, "width", 180)
+            tryCompare(island, "width", 244)
             tryCompare(island, "height", 32)
         }
 
@@ -1619,26 +1597,6 @@ Item {
             compare(island.open, false)
         }
 
-        function test_prayer_alert_click_closes_it() {
-            const { island } = make(null)
-            island.showAlert({ kind: "prayer", name: "Maghrib", time: "17:58" }, 5000)
-            const row = findChild(island, "prayerAlert")
-            tryCompare(row, "visible", true)
-            compare(findChild(island, "prayerAlertName").text, "Maghrib")
-            compare(findChild(island, "prayerAlertTime").text, "17:58")
-            mouseClick(island, island.width / 2, 10)
-            compare(island.alert, null)
-            compare(island.open, false)
-        }
-
-        function test_prayer_reminder_alert() {
-            const { island } = make(null)
-            island.showAlert({ kind: "prayerSoon", name: "Dzuhur", time: "in 25 min" }, 5000)
-            tryCompare(findChild(island, "prayerAlert"), "visible", true)
-            compare(findChild(island, "prayerAlertName").text, "Dzuhur")
-            compare(findChild(island, "prayerAlertTime").text, "in 25 min")
-        }
-
         function test_device_alert() {
             const { island } = make(null)
             island.showAlert({ kind: "device", name: "Galaxy Buds2", icon: "audio-headset", connected: true, battery: 82 }, 5000)
@@ -1650,7 +1608,7 @@ Item {
 
         function test_privacy_dots_widen_pill() {
             const { island } = make(null)
-            tryCompare(island, "width", 180)
+            tryCompare(island, "width", 244)
             island.micApps = ["Discord"]
             compare(findChild(island, "micDot").visible, true)
             compare(findChild(island, "cameraDot").visible, false)
@@ -1750,14 +1708,14 @@ Item {
         function test_long_title_elides() {
             const { island } = make({ track: "x".repeat(200) })
             mouseMove(island, 10, 10)
-            tryCompare(island, "width", 390)
+            tryCompare(island, "width", 420)
             compare(findChild(island, "title").truncated, true)
         }
 
         function test_peek_bar_moves_while_playing_without_position_updates() {
             const { island } = make()
             mouseMove(island, 10, 10)
-            tryCompare(island, "width", 390)
+            tryCompare(island, "width", 420)
             const fill = findChild(island, "peekSeekFill")
             const before = fill.width
             tryVerify(() => fill.width > before)
@@ -1766,7 +1724,7 @@ Item {
         function test_peek_has_previous_and_next() {
             const { island } = make()
             mouseMove(island, 10, 10)
-            tryCompare(island, "width", 390)
+            tryCompare(island, "width", 420)
             mouseClick(findChild(island, "peekPrevious"))
             mouseClick(findChild(island, "peekNext"))
             compare(stage.calls.previous, 1)
@@ -1775,8 +1733,10 @@ Item {
 
         function test_compact_title_scrolls_only_when_too_long() {
             const { island } = make({ track: "x".repeat(200) })
+            island.titleFlash = true
             tryCompare(findChild(island, "compactTitle"), "scrolls", true)
             const short = make({ track: "Hi" })
+            short.island.titleFlash = true
             tryCompare(findChild(short.island, "compactTitle"), "scrolls", false)
         }
 
@@ -1784,19 +1744,23 @@ Item {
             const { island } = make({ position: 40000000 })
             const lyrics = createTemporaryObject(lyricsFake, stage)
             island.lyrics = lyrics
+            island.pillLyrics = true
+            island.titleFlash = false
             tryCompare(island, "wantsLyrics", true)
             compare(island.showsLyricLine, true)
             // The clock starts at the player's own position, 40 s into the song.
             tryCompare(findChild(island, "compactTitleText"), "text", "Second line")
-            // Without synced lyrics the title is back.
+            // Without synced lyrics the time is back.
             lyrics.state = "plain"
-            tryCompare(findChild(island, "compactTitleText"), "text", "Evaluasi")
+            tryCompare(findChild(island, "compactTime"), "visible", true)
         }
 
         function test_pill_lyrics_only_while_music_shows() {
             const { island } = make({})
             const lyrics = createTemporaryObject(lyricsFake, stage)
             island.lyrics = lyrics
+            island.pillLyrics = true
+            island.titleFlash = false
             tryCompare(island, "wantsLyrics", true)
             mouseMove(island, 10, 10)
             tryCompare(island, "mode", "peek")
@@ -1804,19 +1768,96 @@ Item {
             tryCompare(findChild(island, "title"), "text", "Evaluasi")
         }
 
+        function test_compact_pill_shows_the_clock_time() {
+            const { island } = make({})
+            island.titleFlash = false
+            island.now = () => new Date(2026, 11, 6, 14, 5)
+            island.refreshGlance()
+            const time = findChild(island, "compactTime")
+            tryCompare(time, "visible", true)
+            compare(time.text, "14:05")
+            // Lyrics are off by default: no line, whatever the lyrics source has.
+            compare(island.pillLyrics, false)
+        }
+
+        function test_hover_lyrics_button_asks_to_turn_the_pill_line_on_and_off() {
+            const { island } = make({})
+            const asked = []
+            island.pillLyricsRequested.connect(on => asked.push(on))
+            mouseMove(island, 10, 10)
+            tryCompare(island, "mode", "peek")
+            mouseClick(findChild(island, "peekLyrics"))
+            compare(asked, [true])
+            island.pillLyrics = true
+            mouseClick(findChild(island, "peekLyrics"))
+            compare(asked, [true, false])
+        }
+
+        function test_compact_pill_shows_the_title_for_a_moment_on_a_new_song() {
+            const { island, fake } = make({})
+            island.titleFlashMs = 150
+            island.titleFlash = false
+            tryCompare(findChild(island, "compactTime"), "visible", true)
+            // A new song: the player is replaced by one with another title.
+            island.player = stage.fakePlayer({ track: "Membasuh" })
+            tryCompare(island, "titleFlash", true)
+            compare(findChild(island, "compactTime").visible, false)
+            compare(findChild(island, "compactTitleText").text, "Membasuh")
+            tryCompare(island, "titleFlash", false)
+            tryCompare(findChild(island, "compactTime"), "visible", true)
+        }
+
+        function test_clicked_notification_alert_is_attended() {
+            const { island } = make(null)
+            const n = { kind: "notification", title: "Rizky", body: "hi", icon: "discord", desktopEntry: "discord" }
+            let attended = null
+            island.notificationAttended.connect(a => attended = a)
+            island.showAlert(n, 5000)
+            tryCompare(island, "height", 64)
+            mouseClick(island, 40, 30)
+            verify(attended !== null)
+            compare(attended.title, "Rizky")
+        }
+
+        function test_level_bar_shows_over_the_open_panel() {
+            const { island } = make({})
+            mouseMove(island, 10, 10)
+            mouseClick(island, 10, 10)
+            tryCompare(island, "mode", "open")
+            const hud = findChild(island, "panelLevel")
+            compare(hud.visible, false)
+            island.showPanelLevel("volume", 40, false)
+            tryCompare(hud, "visible", true)
+            compare(findChild(island, "panelLevelText").text, "40")
+            island.showPanelLevel("brightness", 75, false)
+            compare(findChild(island, "panelLevelText").text, "75")
+            tryCompare(hud, "visible", false, 4000)
+        }
+
+        function test_idle_glance_shows_the_date_with_the_time() {
+            const { island } = make(null)
+            island.now = () => new Date(2026, 11, 6, 14, 5)
+            island.refreshGlance()
+            compare(findChild(island, "glanceTime").text, "14:05")
+            compare(findChild(island, "glanceDate").text, "Sun 6 Dec")
+        }
+
         function test_pill_lyrics_can_be_turned_off() {
             const { island } = make({})
             const lyrics = createTemporaryObject(lyricsFake, stage)
             island.lyrics = lyrics
             island.pillLyrics = false
+            island.titleFlash = false
             compare(island.wantsLyrics, false)
-            compare(findChild(island, "compactTitleText").text, "Evaluasi")
+            compare(findChild(island, "compactTime").visible, true)
         }
 
         function test_long_lyric_widens_the_pill() {
             const { island } = make({ position: 40000000 })
             const lyrics = createTemporaryObject(lyricsFake, stage)
             island.lyrics = lyrics
+            island.pillLyrics = true
+            island.titleFlash = false
             // A line that doesn't fit the usual width, but does fit the screen.
             lyrics.lines = [{ ms: 0, text: "x".repeat(50) }]
             tryCompare(island, "wantsLyrics", true)
@@ -1833,6 +1874,8 @@ Item {
             const { island } = make({})
             const lyrics = createTemporaryObject(lyricsFake, stage)
             island.lyrics = lyrics
+            island.pillLyrics = true
+            island.titleFlash = false
             lyrics.lines = [{ ms: 0, text: "y".repeat(400) }]
             tryCompare(island, "wantsLyrics", true)
             tryCompare(findChild(island, "compactTitle"), "scrolls", true)
@@ -1844,6 +1887,8 @@ Item {
             const { island } = make({})
             const lyrics = createTemporaryObject(lyricsFake, stage)
             island.lyrics = lyrics
+            island.pillLyrics = true
+            island.titleFlash = false
             lyrics.lines = [{ ms: 0, text: "y".repeat(400) }]
             island.micApps = ["Discord"]
             island.cameraApps = ["Discord"]
