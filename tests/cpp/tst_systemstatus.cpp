@@ -123,6 +123,15 @@ private Q_SLOTS:
         QTRY_COMPARE(got.trimmed(), QStringLiteral("hello"));
     }
 
+    void testBatteryWatts()
+    {
+        QCOMPARE(SystemStatus::batteryWatts(12400000, 0, 0), 12.4);
+        // Some laptops report current and voltage instead (µA, µV); the sign is ignored.
+        QCOMPARE(SystemStatus::batteryWatts(0, -1500000, 11400000), 17.1);
+        QCOMPARE(SystemStatus::batteryWatts(0, 0, 0), 0.0);
+        QCOMPARE(SystemStatus::batteryWatts(40000, 0, 0), 0.0);
+    }
+
     void testSilenced()
     {
         // Plasma holds notifications while a full-screen app is active; the island can look past

@@ -251,7 +251,17 @@ void SystemStatus::readBattery()
     m_batteryMinutes = !fake.isEmpty() ? -1
         : energy ? minutesLeft(m_batteryState, num(kBattery + QStringLiteral("energy_now")), num(kBattery + QStringLiteral("energy_full")), num(kBattery + QStringLiteral("power_now")))
                  : minutesLeft(m_batteryState, num(kBattery + QStringLiteral("charge_now")), num(kBattery + QStringLiteral("charge_full")), num(kBattery + QStringLiteral("current_now")));
+    m_batteryWatts = !fake.isEmpty() ? 0
+        : batteryWatts(num(kBattery + QStringLiteral("power_now")), num(kBattery + QStringLiteral("current_now")), num(kBattery + QStringLiteral("voltage_now")));
     Q_EMIT changed();
+}
+
+double SystemStatus::batteryWatts(qint64 powerUw, qint64 currentUa, qint64 voltageUv)
+{
+    const double uw = powerUw != 0 ? double(qAbs(powerUw)) : double(qAbs(currentUa)) * double(qAbs(voltageUv)) / 1e6;
+    // One decimal; a reading under 0.1 W is the battery idling.
+    const double w = qRound(uw / 1e5) / 10.0;
+    return w;
 }
 
 int SystemStatus::minutesLeft(const QString &status, qint64 now, qint64 full, qint64 rate)

@@ -767,6 +767,11 @@ TestCase {
         compare(L.batteryTooltip(82, "Charging", 80), "82% · Charging · 1 h 20 min until full")
         compare(L.batteryTooltip(82, "Charging", -1), "82% · Charging")
         compare(L.batteryTooltip(45, "Discharging", 125), "45% · 2 h 5 min left")
+        // The draw or charge rate, when known.
+        compare(L.batteryTooltip(45, "Discharging", 125, 7.46), "45% · 2 h 5 min left · 7.5 W")
+        compare(L.batteryTooltip(82, "Charging", 80, 45), "82% · Charging · 1 h 20 min until full · 45.0 W")
+        compare(L.batteryTooltip(100, "Full", -1, 0), "100% · Fully charged")
+        compare(L.batteryTooltip(60, "Not charging", -1, 3), "60% · Plugged in, not charging")
         compare(L.batteryTooltip(45, "Discharging", 40), "45% · 40 min left")
         compare(L.batteryTooltip(45, "Discharging", 120), "45% · 2 h left")
         compare(L.batteryTooltip(45, "Discharging", -1), "45% · On battery")

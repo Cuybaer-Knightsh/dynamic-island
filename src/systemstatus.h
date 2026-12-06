@@ -20,6 +20,8 @@ class SystemStatus : public QObject
     // minutes until full or empty at the current draw; -1 when it can't be told.
     Q_PROPERTY(QString batteryState MEMBER m_batteryState NOTIFY changed)
     Q_PROPERTY(int batteryMinutes MEMBER m_batteryMinutes NOTIFY changed)
+    // Power going into or out of the battery in watts, 0 when unknown or idle.
+    Q_PROPERTY(double batteryWatts MEMBER m_batteryWatts NOTIFY changed)
     Q_PROPERTY(int volume MEMBER m_volume NOTIFY changed)
     Q_PROPERTY(bool muted MEMBER m_muted NOTIFY changed)
     Q_PROPERTY(bool wifi MEMBER m_wifi NOTIFY changed)
@@ -41,6 +43,8 @@ public:
     // Minutes to full (charging) or to empty (discharging) from sysfs readings: energy in µWh and
     // power in µW, or charge in µAh and current in µA. -1 when idle, full or unknown.
     static int minutesLeft(const QString &status, qint64 now, qint64 full, qint64 rate);
+    // Watts from power_now (µW), else current_now (µA) times voltage_now (µV); 0 if neither is known.
+    static double batteryWatts(qint64 powerUw, qint64 currentUa, qint64 voltageUv);
     // Plugged in: any charger (Mains or USB power supply) online. supplies: {type, online} for
     // each power supply. Without any charger listed, the battery's status decides.
     static bool pluggedIn(const QList<std::pair<QString, bool>> &supplies, const QString &batteryStatus);
@@ -101,6 +105,7 @@ private:
     bool m_charging = false;
     QString m_batteryState;
     int m_batteryMinutes = -1;
+    double m_batteryWatts = 0;
     int m_volume = 0;
     bool m_muted = false;
     bool m_wifi = false;

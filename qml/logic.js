@@ -213,7 +213,7 @@ function eventWhen(ev) {
 
 // The battery ring's tooltip: "82% · Charging · 1 h 20 min until full", "45% · 2 h 5 min left",
 // "100% · Fully charged". state is the battery's sysfs status; minutes -1 when unknown.
-function batteryTooltip(percent, state, minutes) {
+function batteryTooltip(percent, state, minutes, watts) {
     const time = minutes >= 0 ? (minutes >= 60 ? Math.floor(minutes / 60) + " h" + (minutes % 60 ? " " + (minutes % 60) + " min" : "") : minutes + " min") : ""
     const parts = [percent + "%"]
     if (state === "Full" || (state !== "Discharging" && percent >= 100))
@@ -224,6 +224,9 @@ function batteryTooltip(percent, state, minutes) {
         parts.push("Plugged in, not charging")
     else if (state === "Discharging")
         parts.push(time ? time + " left" : "On battery")
+    // How fast it is charging or draining, when the battery reports it.
+    if (watts > 0 && (state === "Charging" || state === "Discharging"))
+        parts.push(watts.toFixed(1) + " W")
     return parts.join(" · ")
 }
 

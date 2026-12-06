@@ -149,6 +149,7 @@ Item {
     // For the battery ring's tooltip.
     property string batteryState: ""
     property int batteryMinutes: -1
+    property real batteryWatts: 0
     // "glances", "animation" or "nothing".
     property string idleMode: "glances"
     property var glances: ({ events: true, battery: true, time: true, weather: true, updates: false, todo: true })
@@ -780,7 +781,7 @@ Item {
             width: 14
             height: 14
             preferredRendererType: Shape.CurveRenderer
-            readonly property string tip: L.batteryTooltip(island.battery, island.batteryState, island.batteryMinutes)
+            readonly property string tip: L.batteryTooltip(island.battery, island.batteryState, island.batteryMinutes, island.batteryWatts)
             // Point at the ring for the battery's details.
             HoverHandler {
                 id: batteryHover
