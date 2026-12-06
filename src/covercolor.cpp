@@ -24,7 +24,7 @@ void CoverColor::setSource(const QUrl &url)
     }
     if (url.isLocalFile()) {
         setImage(QImage(url.toLocalFile()));
-    } else if (url.scheme() == QLatin1String("https") || url.scheme() == QLatin1String("http")) {
+    } else if (url.scheme() == QLatin1String("https")) {
         if (!m_net)
             m_net = new QNetworkAccessManager(this);
         m_reply = m_net->get(QNetworkRequest(url));

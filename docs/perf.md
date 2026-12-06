@@ -9,7 +9,7 @@ the running island's CPU time, resident memory and context switches (wakeups) fr
 |---|---|---|
 | Before (start of the optimisation pass) | 5.4 % | 674 |
 | Level bars redraw at most every 70 ms, whole pixels | 4.5 % | 419 |
-| Edit-mode poll 1 s -> 2 s, battery poll 60 s | see the note below | |
+| Edit-mode poll every 3 s (was 1 s), battery poll 60 s | 2.3 – 3.5 % | 190 – 290 |
 
 What a playing song still costs is mostly the audio level stream itself (Plasma's `VolumeMonitor`, about
 25 updates a second) plus the redraws of the four bars. Turning "live bars" off in Settings → Look uses

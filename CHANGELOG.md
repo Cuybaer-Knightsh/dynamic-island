@@ -10,5 +10,7 @@
 - Settings can be exported to a file and imported on another computer (calendar addresses stay private).
 - The battery tooltip shows the charge or draw rate in watts.
 - Removed prayer times.
-- Much lower CPU use: Plasma's edit mode is followed by signal instead of polled every second, the level bars
-  redraw less often, and nothing runs while the island is hidden (see `docs/perf.md`).
+- Much lower CPU use: the edit-mode check runs every 3 s instead of every second (and not while hidden), the
+  level bars redraw less often, and nothing runs while the island is hidden (see `docs/perf.md`).
+- Safer: text from notifications, songs and events is shown as plain text, only https calendar addresses and web,
+  mail and file links are used, meeting-link matching is stricter, and notes and to-dos are private to your user.

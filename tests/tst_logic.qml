@@ -197,6 +197,18 @@ TestCase {
         compare(L.calendarLabel("not a link"), "Calendar")
     }
 
+    function test_safe_link_schemes() {
+        verify(L.safeLinkScheme("https://example.com"))
+        verify(L.safeLinkScheme("HTTP://example.com"))
+        verify(L.safeLinkScheme("mailto:a@b.c"))
+        verify(L.safeLinkScheme("file:///home/me/Downloads"))
+        verify(!L.safeLinkScheme("smb://host/share"))
+        verify(!L.safeLinkScheme("ssh://host"))
+        verify(!L.safeLinkScheme("javascript:alert(1)"))
+        verify(!L.safeLinkScheme("not a link"))
+        verify(!L.safeLinkScheme(""))
+    }
+
     function test_ms_to_next_minute() {
         compare(L.msToNextMinute(0), 60050)
         compare(L.msToNextMinute(59000), 1050)

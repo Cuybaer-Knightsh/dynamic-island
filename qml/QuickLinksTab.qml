@@ -110,6 +110,7 @@ Item {
                     Text {
                         width: parent.width
                         text: tile.modelData.name || L.linkName(tile.modelData.url)
+                        textFormat: Text.PlainText
                         color: palette.windowText
                         font.pixelSize: 13
                         font.weight: Font.DemiBold

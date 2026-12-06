@@ -93,6 +93,7 @@ Column {
                 Text {
                     width: parent.width
                     text: modelData.title
+                    textFormat: Text.PlainText
                     color: palette.windowText
                     font.pixelSize: 13
                     font.weight: Font.DemiBold

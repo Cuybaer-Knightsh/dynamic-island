@@ -161,6 +161,7 @@ Item {
                     Text {
                         width: parent.width
                         text: row.appName
+                        textFormat: Text.PlainText
                         color: row.modelData.muted ? palette.mid : palette.windowText
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -169,6 +170,7 @@ Item {
                     Text {
                         width: parent.width
                         text: row.modelData.muted ? "Muted" : row.modelData.corked ? "Paused" : row.modelData.name
+                        textFormat: Text.PlainText
                         color: palette.placeholderText
                         font.pixelSize: 11
                         elide: Text.ElideRight

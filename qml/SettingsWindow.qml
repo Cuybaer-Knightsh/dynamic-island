@@ -815,7 +815,7 @@ QQC.ApplicationWindow {
                         QQC.Button {
                             id: addButton
                             text: "Add"
-                            enabled: /^https?:\/\//.test(newUrl.text.trim()) && !win.calendarUrls.includes(newUrl.text.trim())
+                            enabled: /^https:\/\//.test(newUrl.text.trim()) && !win.calendarUrls.includes(newUrl.text.trim())
                             onClicked: {
                                 win.prefs.calendar.icsUrls = win.calendarUrls.concat([newUrl.text.trim()])
                                 newUrl.clear()

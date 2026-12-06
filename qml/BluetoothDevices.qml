@@ -62,6 +62,7 @@ QQC.Popup {
                             id: nameText
                             width: parent.width - batteryText.implicitWidth - 8
                             text: modelData.name
+                            textFormat: Text.PlainText
                             color: palette.windowText
                             font.pixelSize: 13
                             font.weight: Font.DemiBold

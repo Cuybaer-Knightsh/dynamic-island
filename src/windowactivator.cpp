@@ -33,7 +33,7 @@ const QString kPath = QStringLiteral("/WindowActivator");
 
 bool isSafeEntry(const QString &desktopEntry)
 {
-    static const QRegularExpression safe(QStringLiteral("^[\\w.-]+$"));
+    static const QRegularExpression safe(QStringLiteral("\\A[A-Za-z0-9_][\\w.-]*\\z"));
     return safe.match(desktopEntry).hasMatch();
 }
 }
@@ -81,7 +81,7 @@ void WindowActivator::noWindow(const QString &desktopEntry)
         return;
     QProcess launcher;
     launcher.setProgram(QStringLiteral("gtk-launch"));
-    launcher.setArguments({desktopEntry});
+    launcher.setArguments({QStringLiteral("--"), desktopEntry});
     // The app's own startup chatter stays out of the island's terminal.
     launcher.setStandardOutputFile(QProcess::nullDevice());
     launcher.setStandardErrorFile(QProcess::nullDevice());

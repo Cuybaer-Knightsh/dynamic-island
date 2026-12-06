@@ -36,6 +36,7 @@ Column {
             Text {
                 width: parent.width
                 text: card.player ? card.player.track : "Nothing playing"
+                textFormat: Text.PlainText
                 color: card.player ? palette.windowText : palette.placeholderText
                 font.pixelSize: 14
                 font.weight: card.player ? Font.DemiBold : Font.Normal
@@ -45,6 +46,7 @@ Column {
                 width: parent.width
                 visible: card.player !== null
                 text: card.player ? card.player.artist : ""
+                textFormat: Text.PlainText
                 color: palette.placeholderText
                 font.pixelSize: 12
                 elide: Text.ElideRight

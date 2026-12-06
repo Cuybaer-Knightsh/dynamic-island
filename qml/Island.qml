@@ -391,7 +391,7 @@ Item {
 
     HoverHandler { id: hover }
 
-    // Keeps the clock and "in N min" current; cheap enough not to align to the minute.
+    // Keeps the clock and "in N min" current.
     Timer {
         // Fires just after each minute starts, when the shown time changes; nothing in between.
         repeat: false
@@ -640,6 +640,7 @@ Item {
                 width: Math.min(implicitWidth, island.width - 110 - island.historyChipWidth)
                 anchors.verticalCenter: parent.verticalCenter
                 text: island.glance.title || ""
+                textFormat: Text.PlainText
                 color: parent.kind === "batteryLow" || parent.kind === "deviceLow" ? "#ff8a8a" : palette.windowText
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
@@ -651,6 +652,7 @@ Item {
                 visible: parent.kind !== "clock"
                 anchors.verticalCenter: parent.verticalCenter
                 text: island.glance.detail || ""
+                textFormat: Text.PlainText
                 color: palette.placeholderText
                 font.pixelSize: 12
             }
@@ -1007,8 +1009,12 @@ Item {
             function restartScroll() {
                 marqueeScroll.stop()
                 scrollX = 0
-                if (scrolls && visible)
+                if (scrolls && visible && !island.dormant)
                     marqueeScroll.start()
+            }
+            Connections {
+                target: island
+                function onDormantChanged() { compactTitle.restartScroll() }
             }
 
             Row {
@@ -1023,6 +1029,7 @@ Item {
                     id: compactTitleText
                     objectName: "compactTitleText"
                     text: compactTitle.title
+                    textFormat: Text.PlainText
                     color: palette.windowText
                     font.pixelSize: 12
                     font.weight: Font.DemiBold
@@ -1031,6 +1038,7 @@ Item {
                 Text {
                     visible: compactTitle.scrolls
                     text: compactTitle.title
+                    textFormat: Text.PlainText
                     color: palette.windowText
                     font: compactTitleText.font
                 }
@@ -1087,6 +1095,7 @@ Item {
                 objectName: "title"
                 width: parent.width
                 text: island.player ? island.player.track : ""
+                textFormat: Text.PlainText
                 color: palette.windowText
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
@@ -1096,6 +1105,7 @@ Item {
                 objectName: "artist"
                 width: parent.width
                 text: island.player ? island.player.artist : ""
+                textFormat: Text.PlainText
                 color: palette.placeholderText
                 font.pixelSize: 12
                 elide: Text.ElideRight
@@ -1312,6 +1322,7 @@ Item {
                         Text {
                             width: parent.width
                             text: L.jobName(row.modelData)
+                            textFormat: Text.PlainText
                             color: palette.windowText
                             font.pixelSize: 12
                             font.weight: Font.DemiBold

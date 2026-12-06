@@ -17,6 +17,8 @@ NotesStore::NotesStore(const QString &directory, QObject *parent)
     , m_dir(directory)
 {
     QDir().mkpath(m_dir);
+    // Notes are private: only this user may read them.
+    QFile::setPermissions(m_dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     scan();
 }
 
@@ -53,6 +55,7 @@ void NotesStore::write(const QString &id, const QString &text)
         QFile file(path);
         if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
             return;
+        file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
         file.write(text.toUtf8());
     }
     scan();

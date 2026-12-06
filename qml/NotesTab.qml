@@ -112,6 +112,7 @@ Item {
                     Text {
                         width: parent.width
                         text: note.modelData.title
+                        textFormat: Text.PlainText
                         color: palette.windowText
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -120,6 +121,7 @@ Item {
                     Text {
                         width: parent.width
                         text: L.noteWhen(note.modelData.modified, tab.now()) + (note.modelData.preview ? " · " + note.modelData.preview : "")
+                        textFormat: Text.PlainText
                         color: palette.placeholderText
                         font.pixelSize: 12
                         elide: Text.ElideRight

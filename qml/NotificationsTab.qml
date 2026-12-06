@@ -202,6 +202,7 @@ Item {
                         y: 7
                         width: timeText.x - x - 10
                         text: row.modelData.title
+                        textFormat: Text.PlainText
                         color: row.isNew ? palette.windowText : palette.text
                         font.pixelSize: 12
                         font.weight: row.isNew ? Font.DemiBold : Font.Normal
@@ -224,6 +225,7 @@ Item {
                         anchors.topMargin: 3
                         width: removeButton.x - x - 10
                         text: row.modelData.body
+                        textFormat: Text.PlainText
                         color: palette.placeholderText
                         font.pixelSize: 11
                         elide: Text.ElideRight

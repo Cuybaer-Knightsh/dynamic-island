@@ -152,6 +152,7 @@ void TodoStore::save()
 {
     QSaveFile file(m_file);
     if (file.open(QIODevice::WriteOnly)) {
+        file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
         file.write(QJsonDocument(QJsonArray::fromVariantList(m_items)).toJson(QJsonDocument::Compact));
         file.commit();
     }

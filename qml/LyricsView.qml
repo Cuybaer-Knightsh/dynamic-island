@@ -176,6 +176,7 @@ Item {
                             visible: !row.byWord
                             width: parent.width
                             text: row.modelData.text || "♪"
+                            textFormat: Text.PlainText
                             wrapMode: Text.WordWrap
                             font: metrics.font
                             color: view.ink

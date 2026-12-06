@@ -13,6 +13,12 @@ function parseLinks(json) {
     }
 }
 
+// Whether a link may be handed to the desktop to open: web, mail and local folders and files only.
+function safeLinkScheme(url) {
+    const m = /^([a-z][a-z0-9+.-]*):/i.exec(String(url).trim())
+    return !!m && ["https", "http", "mailto", "file"].includes(m[1].toLowerCase())
+}
+
 // What the user typed into an address: a folder path, ~/path, or a site with or without https://.
 function linkUrl(input, homeUrl) {
     const s = String(input).trim()

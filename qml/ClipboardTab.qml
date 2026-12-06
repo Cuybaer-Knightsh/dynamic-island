@@ -162,6 +162,7 @@ Item {
                             text: row.modelData.kind === "image"
                                 ? "Image · " + row.modelData.width + " × " + row.modelData.height
                                 : (row.modelData.text || "").replace(/\s+/g, " ")
+                            textFormat: Text.PlainText
                             color: palette.windowText
                             font.pixelSize: 13
                             elide: Text.ElideRight

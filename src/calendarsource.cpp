@@ -27,6 +27,8 @@ CalendarSource::CalendarSource(QObject *parent)
     , m_net(new QNetworkAccessManager(this))
 {
     m_net->setTransferTimeout(kTransferTimeoutMs);
+    // A redirect from https to plain http would send the secret address in the clear.
+    m_net->setRedirectPolicy(QNetworkRequest::NoLessSafeRedirectPolicy);
     // One quick retry after a failed round (e.g. Wi-Fi still connecting after login).
     m_retry.setSingleShot(true);
     m_retry.setInterval(kRetryMs);
@@ -165,7 +167,7 @@ void CalendarSource::refreshIfStale()
 
 QString CalendarSource::meetingLink(const QString &text)
 {
-    static const QRegularExpression re(QStringLiteral("https://(?:meet\\.google\\.com/|[\\w.-]*zoom\\.us/j/|teams\\.microsoft\\.com/l/meetup-join/)[^\\s<>\"]+"));
+    static const QRegularExpression re(QStringLiteral("https://(?:meet\\.google\\.com/|(?:[\\w-]+\\.)*zoom\\.us/j/|teams\\.microsoft\\.com/l/meetup-join/)[^\\s<>\"]+"));
     return re.match(text).captured();
 }
 

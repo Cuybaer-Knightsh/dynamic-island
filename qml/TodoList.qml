@@ -135,6 +135,7 @@ Column {
                 objectName: "todoText" + row.index
                 width: parent.width - 18 - 24 - 2 * parent.spacing
                 text: row.modelData.text
+                textFormat: Text.PlainText
                 color: row.modelData.done ? palette.mid : palette.windowText
                 font.strikeout: row.modelData.done
                 font.pixelSize: 12

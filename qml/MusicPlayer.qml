@@ -123,6 +123,7 @@ Item {
                     objectName: "title"
                     width: parent.width
                     text: music.player ? L.displayTitle(music.player.track) : ""
+                    textFormat: Text.PlainText
                     color: palette.windowText
                     font.pixelSize: 26
                     font.weight: Font.Bold
@@ -132,6 +133,7 @@ Item {
                     width: parent.width
                     topPadding: 6
                     text: music.player ? [music.player.artist, music.player.album].filter(s => s).join(" · ") : ""
+                    textFormat: Text.PlainText
                     color: music.dim
                     font.pixelSize: 14
                     elide: Text.ElideRight

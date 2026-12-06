@@ -92,6 +92,7 @@ Item {
                 objectName: "jobAlertTitle"
                 width: parent.width
                 text: view.a.title || ""
+                textFormat: Text.PlainText
                 color: view.a.ok ? palette.windowText : "#ff8a8a"
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
@@ -101,6 +102,7 @@ Item {
                 objectName: "jobAlertBody"
                 width: parent.width
                 text: view.a.body || ""
+                textFormat: Text.PlainText
                 color: palette.placeholderText
                 font.pixelSize: 12
                 elide: Text.ElideRight
@@ -134,6 +136,7 @@ Item {
                 objectName: "alertTitle"
                 width: parent.width
                 text: view.a.title || ""
+                textFormat: Text.PlainText
                 color: palette.windowText
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
@@ -143,6 +146,7 @@ Item {
                 visible: text !== ""
                 width: parent.width
                 text: view.a.body || ""
+                textFormat: Text.PlainText
                 color: palette.placeholderText
                 font.pixelSize: 12
                 elide: Text.ElideRight

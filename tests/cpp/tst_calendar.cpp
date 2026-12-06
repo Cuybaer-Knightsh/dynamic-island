@@ -84,6 +84,9 @@ private Q_SLOTS:
         QCOMPARE(CalendarSource::meetingLink(QStringLiteral("Room 4, https://us02web.zoom.us/j/123456?pwd=x")), QStringLiteral("https://us02web.zoom.us/j/123456?pwd=x"));
         QCOMPARE(CalendarSource::meetingLink(QStringLiteral("<https://teams.microsoft.com/l/meetup-join/19%3a>")), QStringLiteral("https://teams.microsoft.com/l/meetup-join/19%3a"));
         QCOMPARE(CalendarSource::meetingLink(QStringLiteral("https://example.com/meet")), QString());
+        // A look-alike host is not a meeting link.
+        QCOMPARE(CalendarSource::meetingLink(QStringLiteral("https://evilzoom.us/j/123")), QString());
+        QCOMPARE(CalendarSource::meetingLink(QStringLiteral("https://zoom.us.evil.example/j/123")), QString());
     }
 
     void testAllDay()

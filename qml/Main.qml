@@ -139,6 +139,13 @@ Window {
         onClipboardActivated: island.openTabFromKeyboard("clipboard")
     }
 
+    // Links come from calendar events, settings and notifications: only ordinary web, mail and folder
+    // links are opened, not whatever handler a stray scheme would start.
+    function openLink(url) {
+        if (L.safeLinkScheme(url))
+            Qt.openUrlExternally(url)
+    }
+
     function alert(a, ms) {
         const f = prefs.fullScreen
         if (fullScreen.active && !L.fullScreenAllowed(a, { levels: f.levels, jobs: f.jobs, privacy: f.privacy, devices: f.devices, power: f.power,
@@ -273,7 +280,8 @@ Window {
 
     CalendarSource {
         id: calendarSource
-        urls: L.toList(prefs.calendar.icsUrls).filter(u => !L.toList(prefs.calendar.disabled).includes(u))
+        // Only https: the address is a secret, so it never goes over plain http or from a file.
+        urls: L.toList(prefs.calendar.icsUrls).filter(u => /^https:\/\//.test(u) && !L.toList(prefs.calendar.disabled).includes(u))
         refreshMinutes: prefs.calendar.refreshMinutes
     }
 
@@ -372,7 +380,7 @@ Window {
             if (key === "default" && entry)
                 Qt.callLater(() => activateLater.activateSoon(entry, origin))
         }
-        onLinkRequested: url => Qt.openUrlExternally(url)
+        onLinkRequested: url => root.openLink(url)
         onPillLyricsRequested: on => {
             // The line needs lyrics asked for at all, so turning it on turns those on too.
             if (on)
