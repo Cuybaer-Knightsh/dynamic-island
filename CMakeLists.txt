@@ -99,5 +99,6 @@ qt_add_executable(tst_watchers tests/cpp/tst_watchers.cpp src/notificationwatche
     src/plasmasettings.cpp src/plasmasettings.h src/camerawatcher.cpp src/camerawatcher.h src/capslockwatcher.cpp src/capslockwatcher.h src/updateswatcher.cpp src/updateswatcher.h src/fullscreenwatcher.cpp src/fullscreenwatcher.h src/inputregion.cpp src/inputregion.h)
 target_include_directories(tst_watchers PRIVATE src)
 target_link_libraries(tst_watchers PRIVATE Qt6::Test Qt6::Gui Qt6::DBus Qt6::Qml KF6::ConfigCore KF6::WindowSystem PkgConfig::DBUS1 LayerShellQt::Interface)
-add_test(NAME cpp_watchers COMMAND tst_watchers)
+# Its own session bus: the tests claim bus names and must not touch the real desktop (or fail without one, as in CI).
+add_test(NAME cpp_watchers COMMAND dbus-run-session -- $<TARGET_FILE:tst_watchers>)
 set_tests_properties(cpp_watchers PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

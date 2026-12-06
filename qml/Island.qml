@@ -375,10 +375,7 @@ Item {
     }
     Behavior on height { NumberAnimation { duration: island.tucked ? 260 : 350; easing.type: island.tucked ? Easing.InCubic : Easing.OutBack; easing.overshoot: 1.2 } }
 
-    // The position timer only runs while playing, so fetch once on open.
     onModeChanged: {
-        if ((mode === "open" || mode === "peek") && player && player.updatePosition)
-            player.updatePosition()
         // Whether the cover was on the pill just before the panel opened, for its flight in.
         if (mode !== "open" && mode !== "alert")
             musicWasShown = musicShown
@@ -458,14 +455,6 @@ Item {
         running: island.open && !island.hovered && !(panelLoader.item && panelLoader.item.typing)
                  && (!island.openedByKeyboard || island.touched)
         onTriggered: island.open = false
-    }
-
-    Timer {
-        interval: 1000
-        repeat: true
-        // The music peek has a seek bar too.
-        running: (island.mode === "open" || island.musicShown && island.mode === "peek") && island.playing
-        onTriggered: island.player.updatePosition()
     }
 
     // Notch: flush with the screen top, with small curves into the panel. Pill: four rounded corners.

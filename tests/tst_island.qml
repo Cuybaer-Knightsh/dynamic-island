@@ -1920,12 +1920,15 @@ Item {
             compare(island.open, false)
         }
 
-        function test_open_paused_refreshes_position() {
-            const { island } = make({ playbackStatus: L.Status.Paused })
+        // The song clock is checked against the player by MprisSeeks (Main.qml); the island itself no longer
+        // asks Plasma to re-read the position, once or every second.
+        function test_island_does_not_poll_plasmas_position() {
+            const { island } = make({})
             mouseMove(island, 10, 10)
             mouseClick(island, 10, 10)
             tryCompare(island, "mode", "open")
-            compare(stage.calls.positionUpdates, 1)
+            wait(1300)
+            compare(stage.calls.positionUpdates, 0)
         }
     }
 }
