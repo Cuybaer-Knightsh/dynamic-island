@@ -1,4 +1,5 @@
 #include "updateswatcher.h"
+#include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QProcess>
 #include <QStandardPaths>
@@ -107,10 +108,43 @@ QStringList UpdatesWatcher::upgradeCommand(bool hasParu, bool hasYay)
     return {QStringLiteral("sudo"), QStringLiteral("pacman"), QStringLiteral("-Syu")};
 }
 
+QStringList UpdatesWatcher::terminalLaunch(const QString &terminal, const QStringList &command)
+{
+    // One shell line, each word single-quoted, then a pause so the window doesn't vanish with the output.
+    QStringList words;
+    for (const QString &w : command) {
+        QString q = w;
+        q.replace(QLatin1Char('\''), QStringLiteral("'\\''"));
+        words << QLatin1Char('\'') + q + QLatin1Char('\'');
+    }
+    const QString line = words.join(QLatin1Char(' ')) + QStringLiteral("; printf '\\nPress Enter to close '; read _");
+    const QStringList shell{QStringLiteral("sh"), QStringLiteral("-c"), line};
+    const QString name = QFileInfo(terminal).fileName();
+    // xdg-terminal-exec takes the command as it is; GNOME's terminal wants "--"; the rest take -e.
+    if (name == QLatin1String("xdg-terminal-exec"))
+        return QStringList{terminal} + shell;
+    if (name == QLatin1String("gnome-terminal"))
+        return QStringList{terminal, QStringLiteral("--")} + shell;
+    return QStringList{terminal, QStringLiteral("-e")} + shell;
+}
+
 void UpdatesWatcher::upgrade()
 {
     const QStringList cmd = upgradeCommand(!QStandardPaths::findExecutable(QStringLiteral("paru")).isEmpty(),
                                            !QStandardPaths::findExecutable(QStringLiteral("yay")).isEmpty());
-    // --hold keeps the window open to read the result.
-    QProcess::startDetached(QStringLiteral("konsole"), QStringList{QStringLiteral("--hold"), QStringLiteral("-e")} + cmd);
+    // The user's own choice first ($TERMINAL), then whatever is installed.
+    QStringList candidates;
+    candidates << QStringLiteral("xdg-terminal-exec");
+    if (const QString env = qEnvironmentVariable("TERMINAL"); !env.isEmpty())
+        candidates << env;
+    candidates << QStringLiteral("konsole") << QStringLiteral("kitty") << QStringLiteral("alacritty") << QStringLiteral("gnome-terminal")
+               << QStringLiteral("xterm");
+    for (const QString &t : std::as_const(candidates)) {
+        const QString path = QStandardPaths::findExecutable(t);
+        if (path.isEmpty())
+            continue;
+        const QStringList launch = terminalLaunch(path, cmd);
+        QProcess::startDetached(launch.first(), launch.mid(1));
+        return;
+    }
 }

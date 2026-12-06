@@ -21,6 +21,10 @@ public:
     bool autostart() const;
     void setAutostart(bool on);
 
+    // Takes settings of features that no longer exist out of the file, so it doesn't collect leftovers.
+    // Returns how many were removed; the file isn't touched when there is nothing to remove.
+    static int dropRemovedSettings(const QString &path);
+
     static QString defaultPath();
     static QString autostartPath();
 

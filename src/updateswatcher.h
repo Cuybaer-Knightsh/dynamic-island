@@ -28,6 +28,9 @@ public:
     static QVariantList parseList(const QByteArray &out);
     // The command that upgrades everything: an AUR helper if there is one, else pacman.
     static QStringList upgradeCommand(bool hasParu, bool hasYay);
+    // The program and arguments that run `command` in terminal emulator `terminal` (a program name or path),
+    // keeping the window open at the end so the result can be read.
+    static QStringList terminalLaunch(const QString &terminal, const QStringList &command);
 
     bool enabled() const { return m_timer.isActive(); }
     void setEnabled(bool on);

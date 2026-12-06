@@ -1,6 +1,7 @@
 #include "appconfig.h"
 
 #include <QFile>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -23,6 +24,28 @@ private Q_SLOTS:
         QCOMPARE(config.path(), path);
         QVERIFY(QFile::exists(path));
         QCOMPARE(QFile::permissions(path) & (QFileDevice::ReadGroup | QFileDevice::ReadOther), QFileDevice::Permissions());
+    }
+
+    void testDropsSettingsOfRemovedFeatures()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("island.conf"));
+        {
+            QSettings s(path, QSettings::IniFormat);
+            s.setValue(QStringLiteral("prayer/enabled"), true);
+            s.setValue(QStringLiteral("prayer/method"), QStringLiteral("auto"));
+            s.setValue(QStringLiteral("fullScreen/prayer"), true);
+            s.setValue(QStringLiteral("fullScreen/jobs"), true);
+            s.setValue(QStringLiteral("style/look"), QStringLiteral("notch"));
+        }
+        QCOMPARE(AppConfig::dropRemovedSettings(path), 2);
+        QSettings s(path, QSettings::IniFormat);
+        QVERIFY(!s.contains(QStringLiteral("prayer/enabled")));
+        QVERIFY(!s.contains(QStringLiteral("fullScreen/prayer")));
+        QCOMPARE(s.value(QStringLiteral("fullScreen/jobs")).toBool(), true);
+        QCOMPARE(s.value(QStringLiteral("style/look")).toString(), QStringLiteral("notch"));
+        // Nothing left to drop: the file isn't rewritten.
+        QCOMPARE(AppConfig::dropRemovedSettings(path), 0);
     }
 
     void testAutostartToggle()

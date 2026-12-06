@@ -466,6 +466,20 @@ private Q_SLOTS:
         QCOMPARE(UpdatesWatcher::upgradeCommand(false, true), QStringList({QStringLiteral("yay"), QStringLiteral("-Syu")}));
         QCOMPARE(UpdatesWatcher::upgradeCommand(false, false), QStringList({QStringLiteral("sudo"), QStringLiteral("pacman"), QStringLiteral("-Syu")}));
     }
+
+    void testTerminalLaunch()
+    {
+        const QStringList cmd{QStringLiteral("sudo"), QStringLiteral("pacman"), QStringLiteral("-Syu")};
+        const QString line = QStringLiteral("'sudo' 'pacman' '-Syu'; printf '\\nPress Enter to close '; read _");
+        QCOMPARE(UpdatesWatcher::terminalLaunch(QStringLiteral("/usr/bin/konsole"), cmd),
+                 QStringList({QStringLiteral("/usr/bin/konsole"), QStringLiteral("-e"), QStringLiteral("sh"), QStringLiteral("-c"), line}));
+        QCOMPARE(UpdatesWatcher::terminalLaunch(QStringLiteral("/usr/bin/xdg-terminal-exec"), cmd),
+                 QStringList({QStringLiteral("/usr/bin/xdg-terminal-exec"), QStringLiteral("sh"), QStringLiteral("-c"), line}));
+        QCOMPARE(UpdatesWatcher::terminalLaunch(QStringLiteral("gnome-terminal"), cmd).mid(0, 2),
+                 QStringList({QStringLiteral("gnome-terminal"), QStringLiteral("--")}));
+        // A word with a quote in it stays one word.
+        QVERIFY(UpdatesWatcher::terminalLaunch(QStringLiteral("xterm"), {QStringLiteral("a'b")}).last().startsWith(QStringLiteral("'a'\\''b'")));
+    }
 };
 
 QTEST_MAIN(TestWatchers)

@@ -102,6 +102,27 @@ private Q_SLOTS:
         QCOMPARE(spy.count(), 2);
     }
 
+    void testRunAnswersOnceWhenTheProgramIsMissing()
+    {
+        SystemStatus status;
+        int answers = 0;
+        QString got = QStringLiteral("unset");
+        status.run(QStringLiteral("definitely-not-installed-program"), {}, [&](const QString &out) {
+            ++answers;
+            got = out;
+        });
+        QTRY_COMPARE(answers, 1);
+        QVERIFY(got.isEmpty());
+    }
+
+    void testRunReturnsOutput()
+    {
+        SystemStatus status;
+        QString got;
+        status.run(QStringLiteral("echo"), {QStringLiteral("hello")}, [&](const QString &out) { got = out; });
+        QTRY_COMPARE(got.trimmed(), QStringLiteral("hello"));
+    }
+
     void testSilenced()
     {
         // Plasma holds notifications while a full-screen app is active; the island can look past

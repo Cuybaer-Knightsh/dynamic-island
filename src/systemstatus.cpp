@@ -11,6 +11,7 @@
 #include <QFile>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QSharedPointer>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
@@ -152,10 +153,27 @@ bool SystemStatus::dndUntilActive(const QString &until, const QDateTime &now)
 void SystemStatus::run(const QString &program, const QStringList &args, std::function<void(const QString &)> done)
 {
     auto *proc = new QProcess(this);
-    connect(proc, &QProcess::finished, this, [proc, done] {
+    // One answer however it ends: normally, a program that isn't installed, or one that hangs.
+    auto answered = QSharedPointer<bool>::create(false);
+    auto finish = [proc, done, answered](const QString &out) {
+        if (*answered)
+            return;
+        *answered = true;
         if (done)
-            done(QString::fromUtf8(proc->readAllStandardOutput()));
+            done(out);
         proc->deleteLater();
+    };
+    connect(proc, &QProcess::finished, this, [proc, finish] { finish(QString::fromUtf8(proc->readAllStandardOutput())); });
+    connect(proc, &QProcess::errorOccurred, this, [finish](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart)
+            finish(QString());
+    });
+    // A tool that never answers must not keep a process (and its caller) waiting for ever.
+    QTimer::singleShot(10000, proc, [proc, finish] {
+        if (proc->state() != QProcess::NotRunning) {
+            proc->kill();
+            finish(QString());
+        }
     });
     proc->start(program, args);
 }

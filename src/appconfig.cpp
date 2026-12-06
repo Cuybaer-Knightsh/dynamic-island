@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSettings>
 #include <QStandardPaths>
 
 QString AppConfig::defaultPath()
@@ -30,6 +31,26 @@ AppConfig::AppConfig(const QString &path, QObject *parent)
     if (!file.exists() && file.open(QIODevice::WriteOnly))
         file.close();
     QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    dropRemovedSettings(path);
+}
+
+int AppConfig::dropRemovedSettings(const QString &path)
+{
+    // Groups and keys of removed features: prayer times (and their full-screen switch).
+    static const QStringList kRemoved{QStringLiteral("prayer"), QStringLiteral("fullScreen/prayer")};
+    QSettings settings(path, QSettings::IniFormat);
+    int removed = 0;
+    for (const QString &key : kRemoved) {
+        if (settings.contains(key) || settings.childGroups().contains(key)) {
+            settings.remove(key);
+            ++removed;
+        }
+    }
+    if (removed > 0) {
+        settings.sync();
+        QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    }
+    return removed;
 }
 
 bool AppConfig::autostart() const

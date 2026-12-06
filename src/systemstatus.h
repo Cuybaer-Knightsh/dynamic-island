@@ -87,7 +87,12 @@ private Q_SLOTS:
     void onBrightnessChanged(const QString &display, int value, const QString &sourceClient, const QString &sourceContext);
 
 private:
+public:
+    // Runs a program and passes its output to `done`, once, however it ends: empty if it isn't installed
+    // or doesn't finish within 10 s.
     void run(const QString &program, const QStringList &args, std::function<void(const QString &)> done = {});
+
+private:
     void readBattery();
     void readDnd();
     void readKeepAwake();
