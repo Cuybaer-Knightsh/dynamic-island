@@ -536,8 +536,17 @@ Window {
         updateInputRegion()
         PlasmaSettings.setOsdEnabled(!islandLevels)
         PlasmaSettings.setPopupsEnabled(!islandNotifications)
-        // Plasma's edit mode puts its toolbar where the island sits. SystemStatus hears about
-        // changes over D-Bus; this reads the state once at startup.
         SystemStatus.refreshEditMode()
+    }
+
+    // Plasma's edit mode puts its toolbar where the island sits. Plasma doesn't announce it (checked:
+    // setting editMode sends no PropertiesChanged), so ask every 3 s while the island is showing;
+    // SystemStatus also follows the signal on Plasma versions that do send it. Each question costs
+    // about 30 ms of CPU, which is why it isn't every second.
+    Timer {
+        interval: 3000
+        repeat: true
+        running: !island.dormant
+        onTriggered: SystemStatus.refreshEditMode()
     }
 }

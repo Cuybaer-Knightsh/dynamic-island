@@ -68,7 +68,7 @@ SystemStatus::SystemStatus(QObject *parent)
     // routine reports (charge and draw, every device, every few seconds).
     QDBusConnection::systemBus().connect(QStringLiteral("org.freedesktop.UPower"), QString(), QStringLiteral("org.freedesktop.DBus.Properties"),
                                          QStringLiteral("PropertiesChanged"), this, SLOT(onPowerChanged(QString, QVariantMap, QStringList)));
-    // Plasma's edit mode announces itself, so there is nothing to poll.
+    // Some Plasma versions announce edit mode; the island also polls (see Main.qml), as most don't.
     QDBusConnection::sessionBus().connect(QStringLiteral("org.kde.plasmashell"), QStringLiteral("/PlasmaShell"), QStringLiteral("org.freedesktop.DBus.Properties"),
                                           QStringLiteral("PropertiesChanged"), this, SLOT(onShellChanged(QString, QVariantMap, QStringList)));
     QDBusConnection::sessionBus().connect(QStringLiteral("org.kde.ScreenBrightness"), QStringLiteral("/org/kde/ScreenBrightness"),

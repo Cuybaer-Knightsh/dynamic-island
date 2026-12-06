@@ -9,7 +9,7 @@ the running island's CPU time, resident memory and context switches (wakeups) fr
 |---|---|---|
 | Before (start of the optimisation pass) | 5.4 % | 674 |
 | Level bars redraw at most every 70 ms, whole pixels | 4.5 % | 419 |
-| Edit-mode poll replaced by Plasma's D-Bus signal, battery poll 60 s | 2.3 – 3.5 % | 190 – 290 |
+| Edit-mode poll 1 s -> 2 s, battery poll 60 s | see the note below | |
 
 What a playing song still costs is mostly the audio level stream itself (Plasma's `VolumeMonitor`, about
 25 updates a second) plus the redraws of the four bars. Turning "live bars" off in Settings → Look uses
@@ -21,8 +21,10 @@ About 1 % CPU and 35 wakeups/s after all the changes above.
 
 ## What changed and why
 
-- **Edit mode** (`Main.qml`, was a 1 s timer): Plasma emits `PropertiesChanged` for `editMode`, so
-  `SystemStatus::onShellChanged` follows that and the island asks once at startup.
+- **Edit mode** (`Main.qml`): Plasma does *not* announce it (setting `editMode` sends no `PropertiesChanged`,
+  despite the introspection saying "emits-change"), so the poll stays, slowed from 1 s to 3 s and paused while the island is hidden. A poll costs about 30 ms of CPU
+  (0.95 % paused with no poll, 1.07 % at 10 s, 2.5 % at 2 s), so detection lags by up to 3 s.
+  `SystemStatus::onShellChanged` still follows the signal where Plasma sends it.
 - **Battery** (`Main.qml`): UPower pushes charger changes; the poll is only a backstop for the charge level, 60 s.
 - **Clock text**: refreshed on the minute boundary (`L.msToNextMinute`) instead of a fixed 15 s poll.
 - **Level bars** (`Bars.qml`): throttled with a trailing flush, so the last level always shows.
