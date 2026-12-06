@@ -1050,7 +1050,7 @@ QQC.ApplicationWindow {
                         fileMode: FileDialog.SaveFile
                         defaultSuffix: "conf"
                         nameFilters: ["Settings (*.conf)"]
-                        onAccepted: settingsFileStatus.text = win.appConfig.exportSettings(decodeURIComponent(selectedFile.toString().replace("file://", "")))
+                        onAccepted: settingsFileStatus.text = win.appConfig.exportSettings(selectedFile.toString())
                             ? "Saved. Calendar addresses are left out."
                             : "Couldn't save the file."
                     }
@@ -1059,7 +1059,7 @@ QQC.ApplicationWindow {
                         title: "Import settings"
                         nameFilters: ["Settings (*.conf)"]
                         onAccepted: {
-                            const n = win.appConfig.importSettings(decodeURIComponent(selectedFile.toString().replace("file://", "")))
+                            const n = win.appConfig.importSettings(selectedFile.toString())
                             settingsFileStatus.text = n < 0 ? "That isn't a settings file." : "Took over " + n + " settings. Restart the island to use them; your calendar addresses are kept."
                         }
                     }

@@ -22,11 +22,13 @@ public:
     void setAutostart(bool on);
 
     // Writes the settings to `target` (a copy of the file) without the secret calendar addresses; false on failure.
-    Q_INVOKABLE bool exportSettings(const QString &target) const;
+    Q_INVOKABLE bool exportSettings(const QString &where) const;
     // Reads settings from a file made by exportSettings() into the config file, keeping this computer's
     // calendar addresses. Returns how many settings were taken over, or -1 if the file can't be read.
     // They apply the next time the island starts.
-    Q_INVOKABLE int importSettings(const QString &source);
+    Q_INVOKABLE int importSettings(const QString &from);
+    // A path, or a file: URL as the file dialogs give it, as a plain path.
+    static QString localPath(const QString &fileOrUrl);
 
     // Takes settings of features that no longer exist out of the file, so it doesn't collect leftovers.
     // Returns how many were removed; the file isn't touched when there is nothing to remove.

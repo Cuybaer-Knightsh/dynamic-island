@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QSettings>
+#include <QUrl>
 #include <QStandardPaths>
 
 QString AppConfig::defaultPath()
@@ -43,45 +44,72 @@ bool isPrivateKey(const QString &key)
 }
 }
 
-bool AppConfig::exportSettings(const QString &target) const
+QString AppConfig::localPath(const QString &fileOrUrl)
 {
-    if (target.isEmpty() || QFileInfo(target).absoluteFilePath() == QFileInfo(m_path).absoluteFilePath())
+    // The file dialog hands over a file: URL (percent-encoded); a plain path is used as it is.
+    return fileOrUrl.startsWith(QLatin1String("file:")) ? QUrl(fileOrUrl).toLocalFile() : fileOrUrl;
+}
+
+bool AppConfig::exportSettings(const QString &where) const
+{
+    const QString target = localPath(where);
+    if (target.isEmpty() || QFileInfo(target).canonicalFilePath() == QFileInfo(m_path).canonicalFilePath())
         return false;
-    QFile::remove(target);
+    // Written beside the target and renamed over it, so a failed export never destroys an older file.
+    const QString temp = target + QStringLiteral(".part");
+    QFile::remove(temp);
+    {
+        QFile create(temp);
+        if (!create.open(QIODevice::WriteOnly))
+            return false;
+        create.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    }
     {
         const QSettings from(m_path, QSettings::IniFormat);
-        QSettings to(target, QSettings::IniFormat);
+        QSettings to(temp, QSettings::IniFormat);
         for (const QString &key : from.allKeys())
             if (!isPrivateKey(key))
                 to.setValue(key, from.value(key));
         to.sync();
-        if (to.status() != QSettings::NoError)
+        if (to.status() != QSettings::NoError) {
+            QFile::remove(temp);
             return false;
+        }
     }
-    // A copy of settings is still the user's own business.
+    QFile::remove(target);
+    if (!QFile::rename(temp, target)) {
+        QFile::remove(temp);
+        return false;
+    }
     QFile::setPermissions(target, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-    return QFile::exists(target);
+    return true;
 }
 
-int AppConfig::importSettings(const QString &source)
+int AppConfig::importSettings(const QString &from)
 {
-    if (!QFile::exists(source) || QFileInfo(source).absoluteFilePath() == QFileInfo(m_path).absoluteFilePath())
+    const QString source = localPath(from);
+    const QFileInfo info(source);
+    if (!info.isFile() || info.canonicalFilePath() == QFileInfo(m_path).canonicalFilePath())
         return -1;
-    const QSettings from(source, QSettings::IniFormat);
-    if (from.status() != QSettings::NoError)
+    const QSettings in(source, QSettings::IniFormat);
+    if (in.status() != QSettings::NoError)
+        return -1;
+    QStringList keys;
+    for (const QString &key : in.allKeys())
+        if (!isPrivateKey(key))
+            keys << key;
+    // Anything that isn't a settings file reads as empty rather than as an error.
+    if (keys.isEmpty())
         return -1;
     QSettings to(m_path, QSettings::IniFormat);
-    int taken = 0;
-    for (const QString &key : from.allKeys()) {
-        if (isPrivateKey(key))
-            continue;
-        to.setValue(key, from.value(key));
-        ++taken;
-    }
+    for (const QString &key : std::as_const(keys))
+        to.setValue(key, in.value(key));
     to.sync();
+    if (to.status() != QSettings::NoError)
+        return -1;
     QFile::setPermissions(m_path, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
     dropRemovedSettings(m_path);
-    return taken;
+    return int(keys.size());
 }
 
 int AppConfig::dropRemovedSettings(const QString &path)

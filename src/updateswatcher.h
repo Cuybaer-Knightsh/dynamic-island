@@ -30,6 +30,8 @@ public:
     static QStringList upgradeCommand(bool hasParu, bool hasYay);
     // The program and arguments that run `command` in terminal emulator `terminal` (a program name or path),
     // keeping the window open at the end so the result can be read.
+    // Terminals to try, in order: $TERMINAL (its first word), then common ones.
+    static QStringList terminalCandidates(const QString &envTerminal);
     static QStringList terminalLaunch(const QString &terminal, const QStringList &command);
 
     bool enabled() const { return m_timer.isActive(); }

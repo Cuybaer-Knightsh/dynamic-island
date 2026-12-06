@@ -163,6 +163,8 @@ void SystemStatus::run(const QString &program, const QStringList &args, std::fun
             done(out);
         proc->deleteLater();
     };
+    // Output on stderr is of no use here, and an unread pipe would stall a chatty program.
+    proc->setStandardErrorFile(QProcess::nullDevice());
     connect(proc, &QProcess::finished, this, [proc, finish] { finish(QString::fromUtf8(proc->readAllStandardOutput())); });
     connect(proc, &QProcess::errorOccurred, this, [finish](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart)

@@ -467,6 +467,29 @@ private Q_SLOTS:
         QCOMPARE(UpdatesWatcher::upgradeCommand(false, false), QStringList({QStringLiteral("sudo"), QStringLiteral("pacman"), QStringLiteral("-Syu")}));
     }
 
+    void testTerminalCandidatesPutTheUsersChoiceFirst()
+    {
+        const QStringList plain = UpdatesWatcher::terminalCandidates(QString());
+        QCOMPARE(plain.first(), QStringLiteral("xdg-terminal-exec"));
+        QVERIFY(plain.contains(QStringLiteral("konsole")));
+        // $TERMINAL wins, only its program name is used, and it isn't listed twice.
+        QCOMPARE(UpdatesWatcher::terminalCandidates(QStringLiteral("kitty --single-instance")).first(), QStringLiteral("kitty"));
+        QCOMPARE(UpdatesWatcher::terminalCandidates(QStringLiteral("kitty")).count(QStringLiteral("kitty")), 1);
+        QCOMPARE(UpdatesWatcher::terminalCandidates(QStringLiteral("  ")).first(), QStringLiteral("xdg-terminal-exec"));
+    }
+
+    void testTerminalLaunchOtherTerminals()
+    {
+        const QStringList cmd{QStringLiteral("true")};
+        QCOMPARE(UpdatesWatcher::terminalLaunch(QStringLiteral("wezterm"), cmd).mid(0, 3),
+                 QStringList({QStringLiteral("wezterm"), QStringLiteral("start"), QStringLiteral("--")}));
+        QCOMPARE(UpdatesWatcher::terminalLaunch(QStringLiteral("mate-terminal"), cmd).mid(0, 2), QStringList({QStringLiteral("mate-terminal"), QStringLiteral("-x")}));
+        QCOMPARE(UpdatesWatcher::terminalLaunch(QStringLiteral("ptyxis"), cmd).mid(0, 2), QStringList({QStringLiteral("ptyxis"), QStringLiteral("--")}));
+        // The shell line runs the words as given, quotes and all.
+        const QString line = UpdatesWatcher::terminalLaunch(QStringLiteral("xterm"), {QStringLiteral("echo"), QStringLiteral("a;b $(c)")}).last();
+        QVERIFY(line.startsWith(QStringLiteral("'echo' 'a;b $(c)';")));
+    }
+
     void testTerminalLaunch()
     {
         const QStringList cmd{QStringLiteral("sudo"), QStringLiteral("pacman"), QStringLiteral("-Syu")};
