@@ -139,8 +139,9 @@ Item {
                     elide: Text.ElideRight
                 }
                 // With more than one player open, pick which one the island follows.
-                Row {
+                Flow {
                     objectName: "playerChips"
+                    width: parent.width
                     visible: music.choices.length > 1
                     topPadding: 8
                     spacing: 6
@@ -154,21 +155,53 @@ Item {
                             readonly property bool current: music.player !== null
                                 && (music.choices[index] === music.player || modelData.name !== "" && modelData.name === (music.player.objectName || ""))
                             objectName: "playerChip" + index
-                            width: chipLabel.implicitWidth + 22
-                            height: 24
-                            radius: 12
+                            // A source's own state, read live; a player that just quit reads as stopped.
+                            readonly property var source: music.choices[index] || null
+                            readonly property bool sourcePlaying: source !== null && source.playbackStatus === L.Status.Playing
+                            width: chipRow.implicitWidth + 20
+                            height: 28
+                            radius: 14
                             color: current ? palette.windowText : chipArea.containsMouse ? palette.button : palette.alternateBase
-                            Text {
-                                id: chipLabel
+                            Row {
+                                id: chipRow
                                 anchors.centerIn: parent
-                                text: modelData.label
-                                color: parent.current ? palette.window : palette.windowText
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
+                                spacing: 6
+                                // Play or pause this source without switching the island to it.
+                                Item {
+                                    objectName: "playerChipToggle" + index
+                                    width: 18
+                                    height: 18
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    Kirigami.Icon {
+                                        anchors.fill: parent
+                                        source: sourcePlaying ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
+                                        color: current ? palette.window : palette.windowText
+                                        isMask: true
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        anchors.margins: -3
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: if (source) source.PlayPause()
+                                    }
+                                }
+                                Text {
+                                    id: chipLabel
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    // The name, and what it is playing when there is room to tell sources apart.
+                                    text: modelData.label + (source && source.track ? " · " + source.track : "")
+                                    textFormat: Text.PlainText
+                                    width: Math.min(implicitWidth, 190)
+                                    elide: Text.ElideRight
+                                    color: current ? palette.window : palette.windowText
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                }
                             }
                             MouseArea {
                                 id: chipArea
                                 anchors.fill: parent
+                                anchors.leftMargin: 34
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {

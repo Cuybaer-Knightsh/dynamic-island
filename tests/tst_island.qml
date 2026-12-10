@@ -1011,6 +1011,21 @@ Item {
             compare(chips.visible, false)
         }
 
+        function test_player_chip_toggle_controls_that_source_only() {
+            const { island } = make({ objectName: "brave", identity: "Brave" })
+            let toggled = []
+            const a = stage.fakePlayer({ objectName: "brave", identity: "Brave", PlayPause() { toggled.push("brave") } })
+            const b = stage.fakePlayer({ objectName: "spotify", identity: "Spotify", PlayPause() { toggled.push("spotify") } })
+            island.playerChoices = [a, b]
+            let picked = null
+            island.playerPicked.connect(p => picked = p)
+            openTab(island, "music")
+            mouseClick(findChild(island, "playerChipToggle1"))
+            compare(toggled, ["spotify"])
+            // Pausing a source does not make the island follow it.
+            compare(picked, null)
+        }
+
         function test_clipboard_shortcut_opens_search() {
             const { island } = make(null)
             const store = createTemporaryObject(undoStoreFake, stage)
